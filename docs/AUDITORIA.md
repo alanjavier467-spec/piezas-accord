@@ -1,6 +1,6 @@
 # Registro de auditorías
 
-Última auditoría: **2026-11-05**, commit revisado `3a6bfdd` (rama `main`).
+Última auditoría: **2026-11-30**, commit revisado `17641ed` (rama `main`). Anterior: 2026-11-05, `3a6bfdd`.
 Informe completo: documento "Auditoría Piezas Accord" en Claude.
 Correcciones: rama `correcciones-2026-11-05`, detalle en `docs/CAMBIOS-2026-11-05.md`. Publicado el 2026-11-05 (versión 20261105-0235): reglas de Firestore primero, luego `main`. Respaldo previo descargado en la computadora de Alan.
 
@@ -51,3 +51,20 @@ Pruebas `prueba`, `auditoria`, `lote` y `esperas`: todo OK. Cambios publicados e
 - **Corregido:** una app con versión vieja seguía publicando `publico/inventario` y tapaba campos nuevos (la tienda perdía los enlaces de ML). Ahora la app que sabe que hay versión nueva no publica, y se actualiza sola si no hay carrito ni ventana abierta (una vez por versión, sin ciclo).
 - Precios de 49 piezas igualados a Mercado Libre (desde la app, como dueño).
 Pendiente (RECOMENDACIÓN): exigir `v >= 4` en las reglas de `publico/inventario` para bloquear del todo a las apps de antes de este cambio.
+
+## 2026-11-30 — Auditoría completa (rama `auditoria-2026-11-30`)
+Revisado: cambios desde `3f981a8` (buzón de quejas, piezas agregadas en varios carros, QR, fotos) + página publicada en vivo (versión 20261125-0151).
+Pruebas `prueba`, `auditoria` (20), `lote`, `esperas`, `quejas`, `fotos-lista` y la nueva `extras-carros`: todo OK. Pendientes C1–C4, I1–I8, N1 siguen corregidos.
+
+| ID | Tipo | Hallazgo | Estado |
+|---|---|---|---|
+| A30-1 | CONFIRMADO | En vivo, la app falló al guardar la tienda pública (`IndexedDB … Locally write mutations failed`) y no reintentaba: la tienda se quedaba vieja hasta el siguiente cambio | Corregido: reintenta sola 3 veces (15/30/45 s) y solo avisa si sigue fallando |
+| A30-2 | CONFIRMADO | `og:image` relativo: WhatsApp/Facebook no muestran el logo al compartir la liga de la tienda | Corregido: dirección completa + `og:url` y `og:type` |
+| A30-3 | CONFIRMADO | Piezas agregadas en varios carros salían "A2, A1" (orden de captura) | Corregido: orden A1, A2…, Bodega al final |
+| A30-4 | CONFIRMADO | WhatsApp del buzón no limpiaba guiones/espacios del teléfono | Corregido |
+| A30-5 | CONFIRMADO | `pruebas/lote.js` fallaba a veces por tiempo de espera fijo | Corregido: espera a que aparezca el botón |
+| A30-6 | RIESGO | Las reglas no impiden que un vendedor con conocimientos cambie el precio de piezas agregadas (`extras`), los precios de `publico/inventario` o el subtotal de una venta (la app sí lo impide) | Pendiente (requiere cambiar reglas; pocas personas podrían) |
+| A30-7 | RECOMENDACIÓN | Actualizar el SDK de Firebase 10.12.2 (los errores de IndexedDB están corregidos en versiones nuevas) | Pendiente: probar en teléfonos antes |
+| A30-8 | RECOMENDACIÓN | Nombre mezclado: app "Piezas Accord", tienda "Yonke Chihuahua", marca "Trío Accord"; años 2018–2020 (tienda) vs 2018–2022 (mensajes de la app) | Pendiente: decide Alan |
+| A30-9 | RECOMENDACIÓN | El QR se genera con un servicio externo (api.qrserver.com): sin internet no sale | Pendiente |
+| Cat-2 | Catálogo | 69 números de parte repetidos, 34 piezas sin nombre en inglés | Sigue (sin cambio) |
