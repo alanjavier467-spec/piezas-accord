@@ -436,7 +436,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261125-0151';
+const VERSION='20261130-0322';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -513,11 +513,12 @@ const xById=id=>EXTRAS.find(x=>x.id===id);
 const xAvail=x=>x&&x.status!=='vendida'&&(x.qty||0)>0;
 // piezas agregadas: una misma pieza puede estar en varios carros; cada carro es un registro con grupo = id de la primera
 const xG=x=>x.grupo||x.id;
+const byCode=(a,b)=>(a==='Bodega')-(b==='Bodega')||String(a).localeCompare(String(b),'es',{numeric:true});
 const xSibs=x=>EXTRAS.filter(y=>xG(y)===xG(x));
 const xRoot=x=>xById(xG(x))||x;
 // una entrada por pieza para las listas: suma lo disponible y junta los carros
 function xColl(list){const m=new Map();list.forEach(x=>{const g=xG(x);if(m.has(g))return;const av=xSibs(x).filter(xAvail),r=xRoot(x);
-  m.set(g,Object.assign({},r,{qty:av.reduce((a,y)=>a+(+y.qty||0),0),status:av.length?'disponible':'vendida',cars:av.map(y=>y.car?carCode(y.car):'Bodega'),codes:av.filter(y=>y.car).map(y=>carCode(y.car))}))});return [...m.values()]}
+  m.set(g,Object.assign({},r,{qty:av.reduce((a,y)=>a+(+y.qty||0),0),status:av.length?'disponible':'vendida',cars:av.map(y=>y.car?carCode(y.car):'Bodega').sort(byCode),codes:av.filter(y=>y.car).map(y=>carCode(y.car)).sort(byCode)}))});return [...m.values()]}
 const st={tab:'buscar',q:'',cat:'',onlyStock:false,limit:40,catView:null,secView:null,car:null,carSec:null};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let CART=LS.get('comanda',[]); let DISC=Object.assign({mode:'pct',pct:0,amt:'',target:''},LS.get('desc',{})); let CLIENTE=LS.get('cliente',''); let CLIID=LS.get('cliid','');let CLIQ='';PAGO=LS.get('pago','Efectivo');
@@ -868,7 +869,7 @@ function esperasHTML(){const P=espPend();const g={};P.forEach(x=>{(g[x.pn]=g[x.p
 // ---- buzón de quejas y sugerencias (lo que manda la gente con el botón 💬) ----
 const qzNuevas=()=>QUEJAS.filter(x=>!x.resuelta);
 const qzTipo=k=>(Quejas.TIPOS.find(t=>t[0]===k)||['','💬','Otra cosa'])
-const qzWa=x=>'https://wa.me/52'+String(x.tel||'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.nombre||'')+', te escribo de Yonke Chihuahua por el mensaje que nos dejaste: “'+String(x.texto||'').slice(0,120)+'”. ');
+const qzWa=x=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.nombre||'')+', te escribo de Yonke Chihuahua por el mensaje que nos dejaste: “'+String(x.texto||'').slice(0,120)+'”. ');
 const qzRol={cliente:'Cliente',visitante:'Visitante',vendedor:'Vendedor','dueño':'Dueño',pendiente:'Vendedor sin activar'};
 function qzRow(x){const t=qzTipo(x.tipo);return `<div class="card" style="margin:0;display:grid;gap:6px${x.resuelta?';opacity:.7':''}"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>${t[1]} ${esc(t[2])}</b>${x.resuelta?'<span class="st st-esta">Resuelta</span>':'<span class="st st-revisar">Nueva</span>'}</div>
   <div style="white-space:pre-wrap;word-break:break-word">${esc(x.texto||'')}</div>
@@ -971,7 +972,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261125-0151</p></div>`;
+   <p class="note">Versión 20261130-0322</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
@@ -1334,7 +1335,7 @@ async function restore(file){const stt=$('#bk-status');try{const J=JSON.parse(aw
     await b.commit();stt.textContent='Restaurando… '+Math.round(i/ops.length*100)+'%'}
   stt.className='status ok';stt.textContent='Respaldo restaurado.';rsArmed=null}catch(e){stt.className='status err';stt.textContent='No se pudo: '+(e.message||e)}}
 // ---- página pública: resumen de lo disponible ----
-const WA_DEF='6142737975';const fixWa=w=>{w=String(w||'').replace(/\D/g,'');return !w||w==='6142637975'?WA_DEF:w};let PUBLAST=null,pubT=null,LOADED=new Set(),CACHE=new Set();
+const WA_DEF='6142737975';const fixWa=w=>{w=String(w||'').replace(/\D/g,'');return !w||w==='6142637975'?WA_DEF:w};let PUBLAST=null,pubT=null,PUBERR=0,LOADED=new Set(),CACHE=new Set();
 // marca si una fuente ya llegó del servidor; mientras alguna venga de la caché del teléfono, no se publica la tienda
 const srv=(k,s)=>{if(s&&s.metadata&&s.metadata.fromCache)CACHE.add(k);else{CACHE.delete(k);LOADED.add(k)}};
 const pubURL=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'tienda.html';
@@ -1362,7 +1363,9 @@ function pubSnapshot(){const items=[],rev=[];
 function pubSync(){setTimeout(autoRev2mala,1500);clearTimeout(pubT);pubT=setTimeout(()=>{if(NEWV)return;// una app vieja no publica la tienda: taparía lo que puso la versión nueva
   mlSeedAlt();mlPub();if(!ME||CACHE.size||!navigator.onLine||!['carros','estado','precios','fotos','extras','config','publico'].every(k=>LOADED.has(k)))return;
   const snap=pubSnapshot();const js=JSON.stringify(snap);if(js===PUBLAST)return;PUBLAST=js;
-  setDoc(doc(fs,'publico','inventario'),Object.assign({t:new Date().toISOString()},snap)).catch(e=>{console.warn('pub',e);PUBLAST=null;if(OWN)toast('No se pudo actualizar la tienda: '+(e.code||e.message))})},4000)}
+  setDoc(doc(fs,'publico','inventario'),Object.assign({t:new Date().toISOString()},snap)).then(()=>{PUBERR=0},e=>{console.warn('pub',e);PUBLAST=null;PUBERR++;
+    // falla pasajera (p. ej. la base del teléfono ocupada): reintenta sola hasta 3 veces; solo avisa si sigue fallando
+    if(PUBERR<=3)setTimeout(pubSync,15000*PUBERR);else if(OWN)toast('No se pudo actualizar la tienda: '+(e.code||e.message))})},4000)}
 function promoHTML(k,base){const p=NEG.promo;if(!p||!p.on)return '';const on=p.todo||(p.sel||[]).includes(k);const act=promoAct();
   const pv=base?Math.max(10,Math.round(base*(1-p.pct/100)/10)*10):0;
   return `<div class="card form" style="border:2px solid ${on?'#c8102e':'var(--line)'}"><b>🔥 ${esc(p.n)} −${p.pct}%</b>

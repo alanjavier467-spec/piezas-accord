@@ -15,7 +15,7 @@ const e=L.estado[0];
   const OWNER=JSON.parse(fs.readFileSync(path.join(__dirname,'..','fuente','config.json'),'utf8')).ownerEmail;
   await p.addInitScript(([o,s])=>{window.__owner=o;window.__S=s},[OWNER,S]);
   await p.goto('http://localhost:8767/index.html?entrar');await p.waitForTimeout(2500);
-  await p.click('#menu-btn');await p.waitForTimeout(3000); // la tarjeta del lote se arma después de leer lote.json
+  await p.click('#menu-btn');await p.waitForSelector('[data-lote]',{timeout:10000}).catch(()=>{}); // la tarjeta del lote se arma después de leer lote.json
   const btn=await p.$('[data-lote]');
   if(btn){await p.click('[data-lote]');await p.waitForTimeout(200);await p.click('[data-lote]');await p.waitForTimeout(2500)}
   const S2=await p.evaluate(()=>window.__S);const fin=S2['estado/'+e.car].m[e.pn];const fid=(L.fotos||[])[0]&&L.fotos[0].id;
