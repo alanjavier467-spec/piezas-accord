@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Piezas Accord</title>
+<title>Rey del Norte · Vendedores</title>
 <meta name="theme-color" content="#15191B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -256,7 +256,7 @@ html,body,nav.tabs,nav.tabs button{touch-action:manipulation}
 <body>
 <div id="login" class="wrap login" hidden>
   <div class="card">
-    <h1>Piezas <span>Accord</span></h1>
+    <h1>Rey <span>del Norte</span></h1>
     <p class="hint" style="margin:0"><b>Acceso para vendedores y creadores.</b> ¿Eres cliente? <a href="tienda.html">Ve a la tienda</a>.</p>
     <p class="hint" style="margin:0" id="l-hint">Entra con tu usuario y tu PIN de 4 números.</p>
     <label class="f" for="l-email">Usuario<input id="l-email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
@@ -275,7 +275,7 @@ html,body,nav.tabs,nav.tabs button{touch-action:manipulation}
 <div id="upd" class="upd" hidden><button class="btn alt" data-update>⬆️ Activar la versión más nueva</button></div>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1>Piezas <span>Accord</span></h1><span class="right"><span class="netchip" id="net">En línea</span><button class="hdr-btn" id="menu-btn" aria-label="Menú">☰</button></span></div>
+    <div class="brand"><h1>Rey <span>del Norte</span></h1><span class="right"><span class="netchip" id="net">En línea</span><button class="hdr-btn" id="menu-btn" aria-label="Menú">☰</button></span></div>
     <label class="search" for="q">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Número de parte, nombre en español o inglés">
@@ -408,7 +408,7 @@ const Quejas=(()=>{
      <label class="qz-f">Tu WhatsApp <span class="qz-hint">(opcional)</span><input id="qz-w" inputmode="tel" maxlength="20" autocomplete="tel" value="${h(q.tel||LSg('w',''))}" placeholder="10 números"></label></div>
      <p class="qz-hint">Si nos dejas tu WhatsApp te contestamos cuando lo revisemos. Junto con tu mensaje se manda en qué parte de la página estabas y qué teléfono o navegador usas, para encontrar la falla más rápido.</p>
      <button class="qz-go" data-qzgo>Enviar</button><div class="qz-st" id="qz-st" aria-live="polite"></div>
-     ${wa?`<a class="qz-alt" target="_blank" rel="noopener" href="https://wa.me/52${wa.slice(-10)}?text=${encodeURIComponent('Hola, les escribo de la página de Yonke Chihuahua.')}">¿Es urgente? Escríbenos por WhatsApp</a>`:''}</div>`;
+     ${wa?`<a class="qz-alt" target="_blank" rel="noopener" href="https://wa.me/52${wa.slice(-10)}?text=${encodeURIComponent('Hola, les escribo de la página de Rey del Norte Autopartes.')}">¿Es urgente? Escríbenos por WhatsApp</a>`:''}</div>`;
     box.addEventListener('click',e=>{if(e.target===box){cerrar();return}const t=e.target.closest('button');if(!t)return;
       if('qzx' in t.dataset){cerrar();return}
       if(t.dataset.qzt){tipo=t.dataset.qzt;box.querySelectorAll('[data-qzt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qzt===tipo));return}
@@ -436,7 +436,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261125-0151';
+const VERSION='20261130-0341';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -855,7 +855,7 @@ function openZoom(si,k,ref){diagrams(si).then(ds=>{if(!ds.length)return;let z=1;
 // ---- clientes esperando una pieza ("Avísame cuando llegue" en la tienda) ----
 const espPend=()=>ESPERAS.filter(x=>!x.atendido);
 const espDe=pn=>espPend().filter(x=>x.pn===pn);
-const espWa=(x)=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.name||'')+', te escribo de Yonke Chihuahua. Ya tenemos la pieza que nos pediste: '+(x.es||'')+' ('+x.pn+'). ¿Todavía te interesa?');
+const espWa=(x)=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.name||'')+', te escribo de Rey del Norte Autopartes. Ya tenemos la pieza que nos pediste: '+(x.es||'')+' ('+x.pn+'). ¿Todavía te interesa?');
 const espRow=x=>`<div class="carrow"><span class="carcode" style="font-size:15px">${esc((x.name||'?').slice(0,2).toUpperCase())}</span><div style="min-width:0"><b>${esc(x.name||'')}</b><br><span class="hint">📱 ${esc(x.tel||'')}${x.email?' · ✉️ '+esc(x.email):''} · ${fmtDate((x.date||'').slice(0,10))}</span></div>
   <div style="display:grid;gap:6px">${x.tel?`<a class="btn alt" style="padding:8px 10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="${espWa(x)}">WhatsApp</a>`:''}${x.email?`<a class="btn ghost" style="padding:8px 10px;font-size:13px;text-decoration:none;text-align:center" href="mailto:${esc(x.email)}?subject=${encodeURIComponent('Ya llegó tu pieza: '+(x.es||''))}">Correo</a>`:''}<button class="btn ghost" style="padding:8px 10px;font-size:13px" data-espok="${x.id}">Atendido</button></div></div>`;
 function esperasHTML(){const P=espPend();const g={};P.forEach(x=>{(g[x.pn]=g[x.pn]||[]).push(x)});
@@ -868,7 +868,7 @@ function esperasHTML(){const P=espPend();const g={};P.forEach(x=>{(g[x.pn]=g[x.p
 // ---- buzón de quejas y sugerencias (lo que manda la gente con el botón 💬) ----
 const qzNuevas=()=>QUEJAS.filter(x=>!x.resuelta);
 const qzTipo=k=>(Quejas.TIPOS.find(t=>t[0]===k)||['','💬','Otra cosa'])
-const qzWa=x=>'https://wa.me/52'+String(x.tel||'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.nombre||'')+', te escribo de Yonke Chihuahua por el mensaje que nos dejaste: “'+String(x.texto||'').slice(0,120)+'”. ');
+const qzWa=x=>'https://wa.me/52'+String(x.tel||'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.nombre||'')+', te escribo de Rey del Norte Autopartes por el mensaje que nos dejaste: “'+String(x.texto||'').slice(0,120)+'”. ');
 const qzRol={cliente:'Cliente',visitante:'Visitante',vendedor:'Vendedor','dueño':'Dueño',pendiente:'Vendedor sin activar'};
 function qzRow(x){const t=qzTipo(x.tipo);return `<div class="card" style="margin:0;display:grid;gap:6px${x.resuelta?';opacity:.7':''}"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>${t[1]} ${esc(t[2])}</b>${x.resuelta?'<span class="st st-esta">Resuelta</span>':'<span class="st st-revisar">Nueva</span>'}</div>
   <div style="white-space:pre-wrap;word-break:break-word">${esc(x.texto||'')}</div>
@@ -937,7 +937,7 @@ function openMenu(){SHEET='menu';
      <label class="btn ghost" style="text-align:center;cursor:pointer">Restaurar desde archivo<input id="bk-file" type="file" accept=".json,application/json" hidden></label>
      <div class="status" id="bk-status"></div></div>
    <details class="card form"><summary><b>Datos del ticket</b> <span class="hint">(nombre y teléfono del negocio)</span></summary><div class="form" style="margin-top:10px">
-     <label class="f" for="n-nombre">Nombre del negocio<input id="n-nombre" value="${esc(NEG.nombre||'')}" placeholder="Ej. Yonke Accord Alan"></label>
+     <label class="f" for="n-nombre">Nombre del negocio<input id="n-nombre" value="${esc(NEG.nombre||'')}" placeholder="Ej. Rey del Norte Autopartes"></label>
      <label class="f" for="n-tel">Teléfono (sale en el ticket)<input id="n-tel" inputmode="tel" value="${esc(NEG.tel||'')}"></label>
      <label class="f" for="n-wa">WhatsApp donde te llegan los pedidos de la página<input id="n-wa" inputmode="tel" value="${esc(fixWa(NEG.wa))}"></label>
      <label class="f" for="n-dir">Dirección<input id="n-dir" value="${esc(NEG.dir||'')}"></label>
@@ -971,7 +971,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261125-0151</p></div>`;
+   <p class="note">Versión 20261130-0341</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
@@ -1342,7 +1342,7 @@ const pubURL=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'tienda.
 const qrSrc=(px)=>'https://api.qrserver.com/v1/create-qr-code/?size='+px+'x'+px+'&margin=12&ecc=M&data='+encodeURIComponent(pubURL());
 function openQR(){zoom.innerHTML=`<div class="zbar"><span>Código QR de la tienda</span><button data-zclose>✕ Cerrar</button></div>
   <div class="zarea" style="display:grid;place-items:center;align-content:center;gap:14px;padding:20px;text-align:center;background:#fff;color:#15191B">
-   <b style="font-family:var(--f-display);font-size:28px;text-transform:uppercase;line-height:1.05">${esc(NEG.nombre||'Yonke Chihuahua')}</b>
+   <b style="font-family:var(--f-display);font-size:28px;text-transform:uppercase;line-height:1.05">${esc(NEG.nombre||'Rey del Norte Autopartes')}</b>
    <img src="${qrSrc(600)}" alt="Código QR de la tienda" style="width:min(78vw,360px);height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:#fff" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'Se necesita internet para mostrar el código QR.'}))">
    <span style="font-size:18px">Escanéalo con la cámara de tu celular y ve todas las piezas con foto y precio.</span>
    <button class="btn" data-qrsave style="max-width:360px;width:100%;background:#15191B;color:#fff;border-color:#15191B">⬇️ Guardar imagen (para imprimir o mandar)</button></div>
@@ -1376,7 +1376,7 @@ async function adImage(key,src,lang){const isX=key.startsWith('X:');const x=isX?
   g.fillStyle='#fff';g.fillRect(0,0,W,W);const PH=730;
   if(src){try{const im=await loadImg(src);const r=Math.max(W/im.width,PH/im.height)*(src.startsWith('data:image/svg')||/\.svg/.test(src)?0.85:1);const w=im.width*r,h=im.height*r;g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.drawImage(im,(W-w)/2,(PH-h)/2,w,h);g.restore()}catch(e){}}
   const gr=g.createLinearGradient(0,PH-40,0,W);gr.addColorStop(0,'#1f5a4c');gr.addColorStop(1,'#123a31');g.fillStyle=gr;g.fillRect(0,PH,W,W-PH);
-  try{const lg=await loadImg('logo-trio-sm.png');g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect(28,28,150,150,26);g.fill();g.drawImage(lg,38,38,130,130)}catch(e){}
+  try{const lg=await loadImg('rey-mark-sm.png');g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect(28,28,150,150,26);g.fill();g.drawImage(lg,38,38,130,130)}catch(e){}
   const act=enPromo(key)&&base;
   if(act){g.save();g.translate(W-20,20);g.fillStyle='#d4161f';g.beginPath();g.roundRect(-440,0,440,120,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='900 46px system-ui,sans-serif';
     g.fillText('🔥 '+String(NEG.promo.n).toUpperCase(),-220,54);g.font='800 40px system-ui,sans-serif';g.fillText('−'+NEG.promo.pct+'%',-220,102);g.restore()}
