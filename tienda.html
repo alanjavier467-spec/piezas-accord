@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f2ec;--card:#fff;--ink:#1b2420;--muted:#6b716d;--line:#e3e0d6;--green:#17463c;--green2:#1f5a4c;--lime:#d8ee8a;--lime2:#c9e46b;--soft:#e8efe9;--warn:#b5651d;
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1b2420;--muted:#6b716d;--line:#e3e0d6;--green:#17463c;--green2:#1f5a4c;--lime:#d6a83e;--lime2:#e3bb5a;--soft:#e8efe9;--warn:#b5651d;
  --fd:'Bebas Neue',Impact,'Arial Narrow',sans-serif;--fb:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--r:14px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -404,7 +404,7 @@ const hook=root=>root.querySelectorAll('img[data-k],img[data-f]').forEach(i=>io.
 const waNum=()=>{let w=String(INV.wa||'').replace(/\D/g,'');if(!w||w==='6142637975')w='6142737975';return w.length===10?'52'+w:w};
 const waLink=t=>'https://wa.me/'+waNum()+'?text='+encodeURIComponent(t);
 // botón 💬 de quejas y sugerencias (abajo a la izquierda); en el teléfono se sube para no tapar las pestañas
-Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261130-0341',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
+Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261130-0353',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
   quien:()=>CLI?{rol:'cliente',nombre:CLI.name||'',tel:CLI.tel||'',uid:CLI.uid}:ME?{rol:STAFF?'vendedor':'visitante',uid:ME.uid}:{rol:'visitante'}});
 {const mq=matchMedia('(max-width:900px)');const f=()=>Quejas.pinta({up:mq.matches});f();mq.addEventListener&&mq.addEventListener('change',f)}
 const numFor=(it,v)=>{if(it.x)return it.pn;if(v&&it.y&&it.y[v])return it.y[v];return it.pn};
@@ -728,7 +728,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('popstate',e=>{if(!modal.hidden&&!(history.state&&history.state.det))closeDet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)history.back()});
 // ---- si el navegador guardó una versión vieja de la página, se actualiza sola ----
-const TV='20261130-0341';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
+const TV='20261130-0353';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
 // ---- carga ----
 // arma el catálogo a partir del documento público (se vuelve a llamar si el documento cambia)
 function applyInv(snap,dj){const SNAP=!!(snap&&snap.exists());INV=Object.assign({wa:'6142737975',items:[],xs:[]},SNAP?snap.data():{});
