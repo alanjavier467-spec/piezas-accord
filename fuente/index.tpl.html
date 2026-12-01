@@ -1034,9 +1034,18 @@ function pubSnapshot(){const items=[],rev=[];
 function pubSync(){setTimeout(autoRev2mala,1500);clearTimeout(pubT);pubT=setTimeout(()=>{if(NEWV)return;// una app vieja no publica la tienda: taparía lo que puso la versión nueva
   mlSeedAlt();mlPub();if(!ME||CACHE.size||!navigator.onLine||!['carros','estado','precios','fotos','extras','config','publico'].every(k=>LOADED.has(k)))return;
   const snap=pubSnapshot();const js=JSON.stringify(snap);if(js===PUBLAST)return;PUBLAST=js;
-  setDoc(doc(fs,'publico','inventario'),Object.assign({t:new Date().toISOString()},snap)).then(()=>{PUBERR=0},e=>{console.warn('pub',e);PUBLAST=null;PUBERR++;
+  const data=Object.assign({t:new Date().toISOString()},snap);
+  setDoc(doc(fs,'publico','inventario'),data).then(()=>{PUBERR=0},async e=>{console.warn('pub',e);
+    // plan B: si la base local del navegador falla (IndexedDB), se manda directo a Firebase por internet
+    if(OWN)try{await pubREST(data);PUBERR=0;console.info('pub: enviada por el plan B');return}catch(e2){console.warn('pub REST',e2)}
+    PUBLAST=null;PUBERR++;
     // falla pasajera (p. ej. la base del teléfono ocupada): reintenta sola hasta 3 veces; solo avisa si sigue fallando
     if(PUBERR<=3)setTimeout(pubSync,15000*PUBERR);else if(OWN)toast('No se pudo actualizar la tienda: '+(e.code||e.message))})},4000)}
+// escribe publico/inventario con la API web de Firestore (mismo permiso: la cuenta del dueño)
+const fsV=v=>v==null?{nullValue:null}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):typeof v==='string'?{stringValue:v}:Array.isArray(v)?{arrayValue:{values:v.map(fsV)}}:{mapValue:{fields:Object.fromEntries(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,fsV(x)]))}};
+async function pubREST(data){const u=auth.currentUser;if(!u||!fb.options.projectId)throw new Error('sin sesión');const tok=await u.getIdToken();
+  const r=await fetch('https://firestore.googleapis.com/v1/projects/'+fb.options.projectId+'/databases/(default)/documents/publico/inventario',{method:'PATCH',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({fields:fsV(data).mapValue.fields})});
+  if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200))}
 function promoHTML(k,base){const p=NEG.promo;if(!p||!p.on)return '';const on=p.todo||(p.sel||[]).includes(k);const act=promoAct();
   const pv=base?Math.max(10,Math.round(base*(1-p.pct/100)/10)*10):0;
   return `<div class="card form" style="border:2px solid ${on?'#c8102e':'var(--line)'}"><b>🔥 ${esc(p.n)} −${p.pct}%</b>
