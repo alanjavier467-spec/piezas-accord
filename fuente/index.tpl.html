@@ -1040,7 +1040,7 @@ async function adImage(key,src,lang){const isX=key.startsWith('X:');const x=isX?
   g.fillStyle='#fff';g.fillRect(0,0,W,W);const PH=730;
   if(src){try{const im=await loadImg(src);const r=Math.max(W/im.width,PH/im.height)*(src.startsWith('data:image/svg')||/\.svg/.test(src)?0.85:1);const w=im.width*r,h=im.height*r;g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.drawImage(im,(W-w)/2,(PH-h)/2,w,h);g.restore()}catch(e){}}
   const gr=g.createLinearGradient(0,PH-40,0,W);gr.addColorStop(0,'#1f5a4c');gr.addColorStop(1,'#123a31');g.fillStyle=gr;g.fillRect(0,PH,W,W-PH);
-  try{const lg=await loadImg('logo-trio-sm.png');g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect(28,28,150,150,26);g.fill();g.drawImage(lg,38,38,130,130)}catch(e){}
+  try{const lg=await loadImg('logo-rey-sm.png');g.drawImage(lg,24,24,170,170)}catch(e){}
   const act=enPromo(key)&&base;
   if(act){g.save();g.translate(W-20,20);g.fillStyle='#d4161f';g.beginPath();g.roundRect(-440,0,440,120,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='900 46px system-ui,sans-serif';
     g.fillText('🔥 '+String(NEG.promo.n).toUpperCase(),-220,54);g.font='800 40px system-ui,sans-serif';g.fillText('−'+NEG.promo.pct+'%',-220,102);g.restore()}

@@ -436,7 +436,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261130-2111';
+const VERSION='20261130-2118';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -976,7 +976,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261130-2111</p></div>`;
+   <p class="note">Versión 20261130-2118</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
@@ -1383,7 +1383,7 @@ async function adImage(key,src,lang){const isX=key.startsWith('X:');const x=isX?
   g.fillStyle='#fff';g.fillRect(0,0,W,W);const PH=730;
   if(src){try{const im=await loadImg(src);const r=Math.max(W/im.width,PH/im.height)*(src.startsWith('data:image/svg')||/\.svg/.test(src)?0.85:1);const w=im.width*r,h=im.height*r;g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.drawImage(im,(W-w)/2,(PH-h)/2,w,h);g.restore()}catch(e){}}
   const gr=g.createLinearGradient(0,PH-40,0,W);gr.addColorStop(0,'#1f5a4c');gr.addColorStop(1,'#123a31');g.fillStyle=gr;g.fillRect(0,PH,W,W-PH);
-  try{const lg=await loadImg('logo-trio-sm.png');g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect(28,28,150,150,26);g.fill();g.drawImage(lg,38,38,130,130)}catch(e){}
+  try{const lg=await loadImg('logo-rey-sm.png');g.drawImage(lg,24,24,170,170)}catch(e){}
   const act=enPromo(key)&&base;
   if(act){g.save();g.translate(W-20,20);g.fillStyle='#d4161f';g.beginPath();g.roundRect(-440,0,440,120,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='900 46px system-ui,sans-serif';
     g.fillText('🔥 '+String(NEG.promo.n).toUpperCase(),-220,54);g.font='800 40px system-ui,sans-serif';g.fillText('−'+NEG.promo.pct+'%',-220,102);g.restore()}
