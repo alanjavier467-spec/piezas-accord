@@ -65,6 +65,15 @@ Pruebas `prueba`, `auditoria` (20), `lote`, `esperas`, `quejas`, `fotos-lista` y
 | A30-5 | CONFIRMADO | `pruebas/lote.js` fallaba a veces por tiempo de espera fijo | Corregido: espera a que aparezca el botón |
 | A30-6 | RIESGO | Las reglas no impiden que un vendedor con conocimientos cambie el precio de piezas agregadas (`extras`), los precios de `publico/inventario` o el subtotal de una venta (la app sí lo impide) | Pendiente (requiere cambiar reglas; pocas personas podrían) |
 | A30-7 | RECOMENDACIÓN | Actualizar el SDK de Firebase 10.12.2 (los errores de IndexedDB están corregidos en versiones nuevas) | Pendiente: probar en teléfonos antes |
-| A30-8 | RECOMENDACIÓN | Nombre mezclado: app "Piezas Accord", tienda "Yonke Chihuahua", marca "Trío Accord"; años 2018–2020 (tienda) vs 2018–2022 (mensajes de la app) | Pendiente: decide Alan |
+| A30-8 | RECOMENDACIÓN | Nombre mezclado (Piezas Accord / Yonke Chihuahua / Trío Accord) | Corregido 2026-11-30: todo es "Rey del Norte Autopartes" con logo nuevo |
 | A30-9 | RECOMENDACIÓN | El QR se genera con un servicio externo (api.qrserver.com): sin internet no sale | Pendiente |
 | Cat-2 | Catálogo | 69 números de parte repetidos, 34 piezas sin nombre en inglés | Sigue (sin cambio) |
+
+## 2026-11-30 (noche) — Rey del Norte y precios
+- Nombre, eslogan ("Si no lo tiene el Rey, no existe"), logo nuevo (`logo-rey.webp`, `logo-rey-sm.png`, `logo-rey-og.jpg`, íconos).
+- Precio sugerido = % del precio nuevo de agencia (base 40%, se cambia en Menú → Precios). Antes: sugerido viejo +50%, con 499 piezas más caras que nuevas.
+
+## 2026-11-30 (noche 2) — Precios en la tienda y edición del dueño
+- Tienda: precio de ML menos su comisión (53 piezas, precios leídos de la cuenta de ML el 30-nov), o el precio guardado por el dueño; las demás "Precio a consultar" + botón "Pregunta el precio por WhatsApp". Ya no se muestran sugeridos.
+- El dueño (correo principal o rol dueño) edita el precio desde la ficha de la tienda; se guarda en `precios/` o `config/negocio.mlp` y se actualiza `publico/inventario` al momento. Prueba `precios-tienda`.
+- Corregido: buscar por número de parte en la tienda tronaba con piezas que tienen 2 números por versión (`y` con lista).

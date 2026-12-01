@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Piezas Accord</title>
+<title>Rey del Norte</title>
 <meta name="theme-color" content="#15191B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -256,7 +256,7 @@ html,body,nav.tabs,nav.tabs button{touch-action:manipulation}
 <body>
 <div id="login" class="wrap login" hidden>
   <div class="card">
-    <h1>Piezas <span>Accord</span></h1>
+    <h1>Rey del <span>Norte</span></h1>
     <p class="hint" style="margin:0"><b>Acceso para vendedores y creadores.</b> ¿Eres cliente? <a href="tienda.html">Ve a la tienda</a>.</p>
     <p class="hint" style="margin:0" id="l-hint">Entra con tu usuario y tu PIN de 4 números.</p>
     <label class="f" for="l-email">Usuario<input id="l-email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
@@ -275,7 +275,7 @@ html,body,nav.tabs,nav.tabs button{touch-action:manipulation}
 <div id="upd" class="upd" hidden><button class="btn alt" data-update>⬆️ Activar la versión más nueva</button></div>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1>Piezas <span>Accord</span></h1><span class="right"><span class="netchip" id="net">En línea</span><button class="hdr-btn" id="menu-btn" aria-label="Menú">☰</button></span></div>
+    <div class="brand"><h1>Rey del <span>Norte</span></h1><span class="right"><span class="netchip" id="net">En línea</span><button class="hdr-btn" id="menu-btn" aria-label="Menú">☰</button></span></div>
     <label class="search" for="q">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Número de parte, nombre en español o inglés">
@@ -408,7 +408,7 @@ const Quejas=(()=>{
      <label class="qz-f">Tu WhatsApp <span class="qz-hint">(opcional)</span><input id="qz-w" inputmode="tel" maxlength="20" autocomplete="tel" value="${h(q.tel||LSg('w',''))}" placeholder="10 números"></label></div>
      <p class="qz-hint">Si nos dejas tu WhatsApp te contestamos cuando lo revisemos. Junto con tu mensaje se manda en qué parte de la página estabas y qué teléfono o navegador usas, para encontrar la falla más rápido.</p>
      <button class="qz-go" data-qzgo>Enviar</button><div class="qz-st" id="qz-st" aria-live="polite"></div>
-     ${wa?`<a class="qz-alt" target="_blank" rel="noopener" href="https://wa.me/52${wa.slice(-10)}?text=${encodeURIComponent('Hola, les escribo de la página de Yonke Chihuahua.')}">¿Es urgente? Escríbenos por WhatsApp</a>`:''}</div>`;
+     ${wa?`<a class="qz-alt" target="_blank" rel="noopener" href="https://wa.me/52${wa.slice(-10)}?text=${encodeURIComponent('Hola, les escribo de la página de Rey del Norte Autopartes.')}">¿Es urgente? Escríbenos por WhatsApp</a>`:''}</div>`;
     box.addEventListener('click',e=>{if(e.target===box){cerrar();return}const t=e.target.closest('button');if(!t)return;
       if('qzx' in t.dataset){cerrar();return}
       if(t.dataset.qzt){tipo=t.dataset.qzt;box.querySelectorAll('[data-qzt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qzt===tipo));return}
@@ -436,7 +436,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261130-0322';
+const VERSION='20261130-2131';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -471,7 +471,7 @@ const EMP_MAX_DISC=10;
 let ME=null, OWN=false, PROFILE=null;
 let CARS=[], PRIV={}, EST={}, PRICE={}, SALES=[], CANCELADAS=[], ALT={}, USERS=[], LOTES={};
 let FOTOS={}, FOTOLIST=[], EXTRAS=[], NEG={}, CLIENTES=[];
-const TC_DEF=18.7,SUBE_DEF=50;
+const TC_DEF=18.7,SUBE_DEF=50,PAG_DEF=40;
 // ---- Mercado Libre: qué pieza está publicada en ML (número de publicación MLM…). La lista de arranque viene aquí; lo que cambie el dueño se guarda en config/negocio.ml ("" = quitada) ----
 const ML_BASE={"83503-TVA-A61ZD":"3742890305","84507-TVA-A01ZA":"3821406293","77293-TVA-A01ZA":"3821580727","84171-TVA-A01ZA":"3821586591","84121-TVA-A01ZA":"3821614507","83420-TVA-A01ZA":"3828827771","83160-TVA-A11ZA":"3832704777","83111-TVA-A11ZA":"3832743269","83750-TVA-A21ZA":"3833942991","35881-TBA-A01":"3833946621","84630-TVA-A01ZA":"3834042111","74485-TVA-A10":"3834103359","38387-TVA-A31":"3839823605","77200-TVA-A01ZA":"3839829237","81238-TLA-A01ZA":"3842535603","81648-TLA-A01ZA":"3842538425","84151-TVA-A01ZA":"3842540705","36166-TVA-A01":"3843506549","77265-TVA-A01ZA":"6626589240","77360-TVA-A01ZA":"6626522402","18200-TVA-A03":"6634239376","76258-TVA-A02":"6605829990","84651-TVA-A02ZA":"6628172018","35800-TBA-A01":"6628112920","83430-TVA-A01ZA":"6622099248","83415-TVA-A01":"6612902434","35190-TVA-A01":"6605837292","33550-TVA-A01":"6605750444","77100-TVA-A00ZA":"6620680910","84551-TVA-A04ZA":"6613070976","84501-TVA-A04ZA":"6620697766","72160-TVA-A01ZA":"3833941773","81121-TVC-A43ZD":"3842774619","81131-TVC-A43ZA":"3842777283","82131-TVC-A43ZA":"3842817129","81521-TVC-A53ZD":"6637547010","81531-TVC-A53ZA":"6637554418","82550-TVC-L03ZA":"6637640778","82150-TVC-L03ZA":"6637557406","81638-TVA-A51ZA":"6637223748","77220-TVA-A01ZA":"6634340964","77302-TVA-A01ZA":"6620689878","82620-TVA-003":"3834163439","77248-TVA-A21ZA":"6634376052","77241-TVA-A01ZA":"6626623494","34404-T2A-A21":"3843467975","77267-TVA-A01ZA":"6626527254","77281-TVA-A02ZB":"6612869010","82521-TVC-A43ZA":"6628179036"};
 // números que trae la publicación de ML (otra versión o color) → pieza del catálogo; el dueño los guarda una sola vez como números alternos
@@ -482,6 +482,14 @@ function mlSeedAlt(){if(!OWN||!ALTOK||!LOADED.has('config')||NEG.mlAlt)return;co
   NEG=Object.assign({},NEG,{mlAlt:date});b.set(doc(fs,'config','negocio'),{mlAlt:date},{merge:true});b.commit().catch(e=>console.warn('mlAlt',e))}
 const mlMap=()=>{const m=Object.assign({},ML_BASE,NEG.ml||{});for(const k in m)if(!m[k])delete m[k];return m};
 const mlOf=k=>mlMap()[k]||'';
+// ---- precio en la TIENDA (lo que ve el cliente) ----
+// 1) si está en Mercado Libre: el precio de ML menos la comisión que cobra ML (así conviene comprar directo)
+// 2) si no: solo el precio que el dueño guardó a mano; 3) las demás salen "Precio a consultar" y el cliente pregunta
+// precios de ML leídos de la cuenta de Alan el 2026-11-30 ([precio, % comisión]); lo que cambie el dueño se guarda en config/negocio.mlp
+const MLP_BASE={"18200-TVA-A03":[2190,12],"33550-TVA-A01":[3499,16],"34404-T2A-A21":[1899,12],"35190-TVA-A01":[850,13],"35800-TBA-A01":[399,13],"35881-TBA-A01":[1299,13],"36166-TVA-A01":[349,13],"36809-TVA-A12":[650,13],"38387-TVA-A31":[390,13],"72160-TVA-A01ZA":[450,13],"74485-TVA-A10":[450,13],"76258-TVA-A02":[2999,16],"77100-TVA-A00ZA":[3499,16],"77200-TVA-A01ZA":[590,13],"77220-TVA-A01ZA":[690,13],"77241-TVA-A01ZA":[650,13],"77248-TVA-A21ZA":[1290,13],"77265-TVA-A01ZA":[650,13],"77267-TVA-A01ZA":[450,13],"77281-TVA-A02ZB":[899,15],"77293-TVA-A01ZA":[899,13],"77302-TVA-A01ZA":[749,13],"77360-TVA-A01ZA":[650,13],"81121-TVC-A43ZD":[3499,13],"81131-TVC-A43ZA":[2999,13],"81238-TLA-A01ZA":[699,13],"81521-TVC-A53ZD":[3499,13],"81531-TVC-A53ZA":[2999,13],"81638-TVA-A51ZA":[999,13],"81647-TBA-A11ZA":[849,13],"81648-TLA-A01ZA":[599,13],"81651-TLA-A01ZA":[300,13],"81652-TLA-A31ZA":[1650,13],"81653-SDB-A71":[900,13],"82131-TVC-A43ZA":[3499,13],"82150-TVC-L03ZA":[1499,13],"82521-TVC-A43ZA":[1799,13],"82550-TVC-L03ZA":[1499,13],"82620-TVA-003":[499,13],"83111-TVA-A11ZA":[450,13],"83160-TVA-A11ZA":[450,13],"83415-TVA-A01":[299,13],"83420-TVA-A01ZA":[899,13],"83430-TVA-A01ZA":[899,13],"83750-TVA-A21ZA":[1600,13],"84121-TVA-A01ZA":[549,13],"84151-TVA-A01ZA":[899,13],"84171-TVA-A01ZA":[549,13],"84501-TVA-A04ZA":[549,13],"84507-TVA-A01ZA":[249,13],"84551-TVA-A04ZA":[549,13],"84630-TVA-A01ZA":[999,13],"84651-TVA-A02ZA":[799,13]};
+const mlpMap=()=>Object.assign({},MLP_BASE,NEG.mlp||{});
+const mlpOf=k=>{const m=mlpMap()[k];return m&&+m[0]>0&&mlOf(k)?m:null};
+const tiendaPrecio=pn=>{const m=mlpOf(pn);if(m)return Math.max(10,Math.floor(m[0]*(1-(+m[1]||13)/100)/10)*10);return +PRICE[pn]||+(BYPN[pn]||{}).pv||0};
 const mlURL=id=>'https://articulo.mercadolibre.com.mx/MLM-'+id;
 const mlAdmin=id=>'https://vendedores.mercadolibre.com.mx/publicaciones?search='+id;
 const mlParse=t=>{const m=String(t||'').toUpperCase().match(/MLM-?(\d{8,12})/)||String(t||'').match(/^\s*#?(\d{8,12})\s*$/);return m?m[1]:''};
@@ -502,8 +510,10 @@ const precioV=(k,base)=>base&&enPromo(k)?Math.max(10,Math.round(base*(1-NEG.prom
 const promoFin=()=>{const p=NEG.promo;return p?new Date(p.fin+'T12:00:00-06:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'}):''};
 const subePct=()=>NEG.subeSug!=null&&NEG.subeSug!==''?+NEG.subeSug:SUBE_DEF;const fSug=()=>1+subePct()/100;const tcNow=()=>+NEG.tc||TC_DEF;
 const nice=v=>!v?0:v<200?Math.max(10,Math.round(v/10)*10):Math.round(v/50)*50;
-const sugOf=pn=>nice(((BYPN[pn]||{}).sp||0)*fSug());
 const newOf=p=>p&&p.lp?Math.round(p.lp*tcNow()/10)*10:0;
+// precio sugerido de una pieza usada = un % del precio nuevo de agencia (Honda); si no hay precio de agencia, el sugerido viejo con su aumento
+const pagPct=()=>NEG.pctAg!=null&&NEG.pctAg!==''?+NEG.pctAg:PAG_DEF;
+const sugOf=pn=>{const p=BYPN[pn]||{},n=newOf(p);return n?nice(n*pagPct()/100):nice((p.sp||0)*fSug())};
 // pv en data.json = precio fijo de catálogo (lo usa si no le pusiste precio en la app)
 const priceOf=pn=>{const v=PRICE[pn];return v?v:(BYPN[pn]||{}).pv||sugOf(pn)};
 const dLocal=d=>{const x=d?new Date(d):new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -808,7 +818,8 @@ function openPart(i){openIdx=i;SHEET='part';const p=PARTS[i];const s=SECS[p.s];c
     <div class="row">${alts.length?alts.map(a=>`<span class="alt">${esc(a)}<button data-delalt="${esc(a)}" aria-label="Quitar">×</button></span>`).join(''):'<span class="hint">Sin números alternos.</span>'}</div>
     <div class="drow"><input id="alt-in" placeholder="Ej. 71110-TVA-A20" style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink);font-family:var(--f-mono);text-transform:uppercase;min-width:0"><button class="btn ghost" data-addalt>Agregar</button></div></div>
    ${OWN?`<div class="card form"><span class="hint">Precio de venta${isSug(p.pn)?' (sugerido'+(subePct()?', +'+subePct()+'%':'')+')':''}</span><div class="price">${money(priceOf(p.pn))}</div>${newOf(p)?`<span class="hint">Nueva Honda (lista EE.UU., $${tcNow()} por dólar): <b>${money(newOf(p))}</b>${priceOf(p.pn)<newOf(p)?' · el cliente ahorra '+Math.round((1-priceOf(p.pn)/newOf(p))*100)+'%':' · ⚠ tu precio está arriba de la nueva'}</span>`:''}
-     <label class="f" for="f-price">Poner mi precio (MXN)<input id="f-price" type="number" inputmode="decimal" min="0" placeholder="Sugerido: ${esc(sugOf(p.pn)||'')}" value="${esc(pr)}"></label><button class="btn ghost" data-saveprice>Guardar precio</button><div class="status" id="p-status"></div></div>`
+     <label class="f" for="f-price">Poner mi precio (MXN)<input id="f-price" type="number" inputmode="decimal" min="0" placeholder="Sugerido: ${esc(sugOf(p.pn)||'')}" value="${esc(pr)}"></label><button class="btn ghost" data-saveprice>Guardar precio</button><div class="status" id="p-status"></div>
+     ${(()=>{const tp=tiendaPrecio(p.pn),mp=mlpOf(p.pn);return `<div class="hint" style="margin-top:8px;border-top:1px solid #0002;padding-top:8px">🛍 <b>En la página (clientes):</b> ${tp?money(tp):'<b>Precio a consultar</b> (ponle tu precio para que se vea)'}${mp?` · en Mercado Libre ${money(mp[0])} menos ${mp[1]}% de comisión`:''}</div>${mlOf(p.pn)?`<div class="two"><label class="f" for="f-mlp">Precio en Mercado Libre<input id="f-mlp" type="number" inputmode="decimal" min="0" value="${esc(mp?mp[0]:'')}"></label><label class="f" for="f-mlc">Comisión ML (%)<input id="f-mlc" type="number" inputmode="decimal" min="0" max="40" value="${esc(mp?mp[1]:13)}"></label></div><button class="btn ghost" data-savemlp>Guardar precio de Mercado Libre</button>`:''}`})()}</div>`
      :`<div class="card"><span class="hint">Precio de venta</span><div class="price">${money(priceOf(p.pn))}</div>${newOf(p)?`<span class="hint">Nueva Honda: ${money(newOf(p))}</span>`:''}</div>`}
    ${OWN&&espDe(p.pn).length?`<div class="card form" style="border:2px solid var(--tag)"><b>🔔 ${espDe(p.pn).length} cliente${espDe(p.pn).length>1?'s esperan':' espera'} esta pieza</b>${espDe(p.pn).map(espRow).join('')}</div>`:''}
    <div class="card"><b style="font-family:var(--f-display);font-size:19px;text-transform:uppercase">¿En qué carro está?</b>
@@ -856,7 +867,7 @@ function openZoom(si,k,ref){diagrams(si).then(ds=>{if(!ds.length)return;let z=1;
 // ---- clientes esperando una pieza ("Avísame cuando llegue" en la tienda) ----
 const espPend=()=>ESPERAS.filter(x=>!x.atendido);
 const espDe=pn=>espPend().filter(x=>x.pn===pn);
-const espWa=(x)=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.name||'')+', te escribo de Yonke Chihuahua. Ya tenemos la pieza que nos pediste: '+(x.es||'')+' ('+x.pn+'). ¿Todavía te interesa?');
+const espWa=(x)=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.name||'')+', te escribo de Rey del Norte Autopartes. Ya tenemos la pieza que nos pediste: '+(x.es||'')+' ('+x.pn+'). ¿Todavía te interesa?');
 const espRow=x=>`<div class="carrow"><span class="carcode" style="font-size:15px">${esc((x.name||'?').slice(0,2).toUpperCase())}</span><div style="min-width:0"><b>${esc(x.name||'')}</b><br><span class="hint">📱 ${esc(x.tel||'')}${x.email?' · ✉️ '+esc(x.email):''} · ${fmtDate((x.date||'').slice(0,10))}</span></div>
   <div style="display:grid;gap:6px">${x.tel?`<a class="btn alt" style="padding:8px 10px;font-size:13px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="${espWa(x)}">WhatsApp</a>`:''}${x.email?`<a class="btn ghost" style="padding:8px 10px;font-size:13px;text-decoration:none;text-align:center" href="mailto:${esc(x.email)}?subject=${encodeURIComponent('Ya llegó tu pieza: '+(x.es||''))}">Correo</a>`:''}<button class="btn ghost" style="padding:8px 10px;font-size:13px" data-espok="${x.id}">Atendido</button></div></div>`;
 function esperasHTML(){const P=espPend();const g={};P.forEach(x=>{(g[x.pn]=g[x.pn]||[]).push(x)});
@@ -869,7 +880,7 @@ function esperasHTML(){const P=espPend();const g={};P.forEach(x=>{(g[x.pn]=g[x.p
 // ---- buzón de quejas y sugerencias (lo que manda la gente con el botón 💬) ----
 const qzNuevas=()=>QUEJAS.filter(x=>!x.resuelta);
 const qzTipo=k=>(Quejas.TIPOS.find(t=>t[0]===k)||['','💬','Otra cosa'])
-const qzWa=x=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.nombre||'')+', te escribo de Yonke Chihuahua por el mensaje que nos dejaste: “'+String(x.texto||'').slice(0,120)+'”. ');
+const qzWa=x=>'https://wa.me/52'+String(x.tel||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent('Hola '+(x.nombre||'')+', te escribo de Rey del Norte Autopartes por el mensaje que nos dejaste: “'+String(x.texto||'').slice(0,120)+'”. ');
 const qzRol={cliente:'Cliente',visitante:'Visitante',vendedor:'Vendedor','dueño':'Dueño',pendiente:'Vendedor sin activar'};
 function qzRow(x){const t=qzTipo(x.tipo);return `<div class="card" style="margin:0;display:grid;gap:6px${x.resuelta?';opacity:.7':''}"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>${t[1]} ${esc(t[2])}</b>${x.resuelta?'<span class="st st-esta">Resuelta</span>':'<span class="st st-revisar">Nueva</span>'}</div>
   <div style="white-space:pre-wrap;word-break:break-word">${esc(x.texto||'')}</div>
@@ -938,16 +949,18 @@ function openMenu(){SHEET='menu';
      <label class="btn ghost" style="text-align:center;cursor:pointer">Restaurar desde archivo<input id="bk-file" type="file" accept=".json,application/json" hidden></label>
      <div class="status" id="bk-status"></div></div>
    <details class="card form"><summary><b>Datos del ticket</b> <span class="hint">(nombre y teléfono del negocio)</span></summary><div class="form" style="margin-top:10px">
-     <label class="f" for="n-nombre">Nombre del negocio<input id="n-nombre" value="${esc(NEG.nombre||'')}" placeholder="Ej. Yonke Accord Alan"></label>
+     <label class="f" for="n-nombre">Nombre del negocio<input id="n-nombre" value="${esc(NEG.nombre||'')}" placeholder="Ej. Rey del Norte Autopartes"></label>
      <label class="f" for="n-tel">Teléfono (sale en el ticket)<input id="n-tel" inputmode="tel" value="${esc(NEG.tel||'')}"></label>
      <label class="f" for="n-wa">WhatsApp donde te llegan los pedidos de la página<input id="n-wa" inputmode="tel" value="${esc(fixWa(NEG.wa))}"></label>
      <label class="f" for="n-dir">Dirección<input id="n-dir" value="${esc(NEG.dir||'')}"></label>
      <label class="f" for="n-pie">Mensaje al final<input id="n-pie" value="${esc(NEG.pie||'')}" placeholder="Ej. Garantía de 7 días por pieza dañada. Gracias por su compra."></label>
      <button class="btn ghost" data-saveneg>Guardar</button><div class="status" id="n-status"></div></div></details>`:''}
-   ${OWN?`<details class="card form"><summary><b>Precios</b> <span class="hint">(aumento a sugeridos y precio nuevo)</span></summary><div class="form" style="margin-top:10px">
-     <label class="f" for="n-sube">Subir los precios sugeridos (%)<input id="n-sube" type="number" inputmode="decimal" value="${esc(subePct())}"></label>
+   ${OWN?`<details class="card form"><summary><b>Precios</b> <span class="hint">(precio sugerido de las piezas usadas)</span></summary><div class="form" style="margin-top:10px">
+     <label class="f" for="n-pag">Precio de una pieza usada = este % del precio nuevo en agencia<input id="n-pag" type="number" inputmode="decimal" min="10" max="150" value="${esc(pagPct())}"></label>
+     <p class="hint" style="margin:0">Ejemplo: con 40, una pieza que nueva cuesta $2,000 en Honda sale en $800.</p>
+     <label class="f" for="n-sube">Piezas sin precio de agencia: subir su sugerido (%)<input id="n-sube" type="number" inputmode="decimal" value="${esc(subePct())}"></label>
      <label class="f" for="n-tc">Pesos por dólar (para el precio nuevo de Honda)<input id="n-tc" type="number" inputmode="decimal" step="0.1" value="${esc(tcNow())}"></label>
-     <p class="hint" style="margin:0">El aumento se aplica a todas las piezas que no tienen precio puesto por ti. Las que tú preciaste se quedan igual. Pon 0 para regresar a los sugeridos originales.</p>
+     <p class="hint" style="margin:0">Esto se aplica a todas las piezas que no tienen precio puesto por ti. Las que tú preciaste se quedan igual. Pon 0 para regresar a los sugeridos originales.</p>
      <button class="btn ghost" data-saveprecios>Guardar</button><div class="status" id="pr-status"></div></div></details>`:''}
    ${OWN?(()=>{const p=promoCfg();return `<details class="card form"${p.on?' open':''}><summary><b>🔥 Promoción</b> <span class="hint">(Buen Fin, Navidad…)${promoAct()?' · <b style="color:#c8102e">ACTIVA</b>':p.on?' · programada':''}</span></summary><div class="form" style="margin-top:10px">
      <label class="f" for="pm-n">Nombre<input id="pm-n" value="${esc(p.n)}" placeholder="Buen Fin"></label>
@@ -972,7 +985,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261130-0322</p></div>`;
+   <p class="note">Versión 20261130-2131</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
@@ -1292,7 +1305,7 @@ function ticketText(s){const L=[];if(NEG.nombre)L.push('*'+NEG.nombre+'*');if(NE
   if(s.desc){L.push('Subtotal: '+money(s.sub),'Descuento: -'+money(s.desc))}L.push('*TOTAL: '+money(s.total)+'*');if(s.pago)L.push('Pago: '+s.pago);if(s.puntos)L.push('⭐ Puntos ganados: +'+s.puntos);if(s.byName)L.push('Atendió: '+s.byName);if(NEG.pie)L.push('',NEG.pie);return L.join('\n')}
 function openTicket(s){openIdx=null;openX=null;SHEET='ticket';const fol=s.folio||s.id.slice(-6).toUpperCase();const ph=(s.cliente||'').replace(/\D/g,'');
   sheet.innerHTML=`<div class="bar"><div class="wrap"><button data-close>‹ Regresar</button><span class="hint">Ticket #${esc(fol)}</span></div></div>
-  <div class="wrap body">${(()=>{const L=s.cancelada?[]:mlDeVenta(s);return L.length?`<div class="card form mlwarn"><b>⚠️ También están en Mercado Libre</b><span class="hint">Páusalas o bájales la cantidad allá para que no se vendan dos veces:</span>${L.map(o=>`<a class="btn ghost" href="${mlAdmin(o.id)}" target="_blank" rel="noopener">${esc(o.es)} · MLM${esc(o.id)} ↗</a>`).join('')}</div>`:''})()}<div class="tk">${NEG.nombre?`<h3>${esc(NEG.nombre)}</h3>`:'<h3>Piezas Accord</h3>'}${NEG.tel?`<div class="c">Tel. ${esc(NEG.tel)}</div>`:''}${NEG.dir?`<div class="c">${esc(NEG.dir)}</div>`:''}<hr>
+  <div class="wrap body">${(()=>{const L=s.cancelada?[]:mlDeVenta(s);return L.length?`<div class="card form mlwarn"><b>⚠️ También están en Mercado Libre</b><span class="hint">Páusalas o bájales la cantidad allá para que no se vendan dos veces:</span>${L.map(o=>`<a class="btn ghost" href="${mlAdmin(o.id)}" target="_blank" rel="noopener">${esc(o.es)} · MLM${esc(o.id)} ↗</a>`).join('')}</div>`:''})()}<div class="tk">${NEG.nombre?`<h3>${esc(NEG.nombre)}</h3>`:'<h3>Rey del Norte Autopartes</h3>'}${NEG.tel?`<div class="c">Tel. ${esc(NEG.tel)}</div>`:''}${NEG.dir?`<div class="c">${esc(NEG.dir)}</div>`:''}<hr>
    <div class="l"><span>Ticket</span><span>#${esc(fol)}</span></div><div class="l"><span>Fecha</span><span>${new Date(s.date).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})}</span></div>${s.cliente?`<div class="l"><span>Cliente</span><span>${esc(s.cliente)}</span></div>`:''}<hr>
    ${(s.items||[]).map(it=>`<div class="l"><span>${it.qty}× ${esc(it.es)}${it.pn?`<br><small>${esc(it.pn)}</small>`:''}</span><span>${money(it.qty*it.price)}</span></div>`).join('')}<hr>
    ${s.desc?`<div class="l"><span>Subtotal</span><span>${money(s.sub)}</span></div><div class="l"><span>Descuento</span><span>−${money(s.desc)}</span></div>`:''}
@@ -1343,7 +1356,7 @@ const pubURL=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'tienda.
 const qrSrc=(px)=>'https://api.qrserver.com/v1/create-qr-code/?size='+px+'x'+px+'&margin=12&ecc=M&data='+encodeURIComponent(pubURL());
 function openQR(){zoom.innerHTML=`<div class="zbar"><span>Código QR de la tienda</span><button data-zclose>✕ Cerrar</button></div>
   <div class="zarea" style="display:grid;place-items:center;align-content:center;gap:14px;padding:20px;text-align:center;background:#fff;color:#15191B">
-   <b style="font-family:var(--f-display);font-size:28px;text-transform:uppercase;line-height:1.05">${esc(NEG.nombre||'Yonke Chihuahua')}</b>
+   <b style="font-family:var(--f-display);font-size:28px;text-transform:uppercase;line-height:1.05">${esc(NEG.nombre||'Rey del Norte Autopartes')}</b>
    <img src="${qrSrc(600)}" alt="Código QR de la tienda" style="width:min(78vw,360px);height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:#fff" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'Se necesita internet para mostrar el código QR.'}))">
    <span style="font-size:18px">Escanéalo con la cámara de tu celular y ve todas las piezas con foto y precio.</span>
    <button class="btn" data-qrsave style="max-width:360px;width:100%;background:#15191B;color:#fff;border-color:#15191B">⬇️ Guardar imagen (para imprimir o mandar)</button></div>
@@ -1354,12 +1367,13 @@ async function qrSave(t){try{const b=await fetch(qrSrc(1000)).then(r=>{if(!r.ok)
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qr-tienda.png';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),800)}catch(e){t.textContent='Sin internet: inténtalo otra vez'}}
 function pubSnapshot(){const items=[],rev=[];
   for(const pn of UPN){const a=availCars(pn);if(!a.length)continue;const f=(FOTOS[pn]||[])[0];
-    items.push([pn,priceOf(pn),a.reduce((t,o)=>t+o.x.n,0),a.map(o=>o.c.code).join(','),(FOTOS[pn]||[]).slice(0,5).map(x=>x.id).join(','),f?(f.cond||''):'',isSug(pn)?1:0,a.every(o=>o.x.s==='esta')?1:0])}
+    const tp=tiendaPrecio(pn),mp=mlpOf(pn);
+    items.push([pn,tp,a.reduce((t,o)=>t+o.x.n,0),a.map(o=>o.c.code).join(','),(FOTOS[pn]||[]).slice(0,5).map(x=>x.id).join(','),f?(f.cond||''):'',tp?0:1,a.every(o=>o.x.s==='esta')?1:0,mp?+mp[0]:0,mp?+mp[1]:0])}
   const xs=xColl(EXTRAS.filter(xAvail)).map(x=>{const f=(FOTOS['X:'+x.id]||[])[0];return [x.id,x.name,x.num||'',x.price||0,x.qty,x.codes.join(','),(FOTOS['X:'+x.id]||[]).slice(0,5).map(y=>y.id).join(','),x.cond||'']});
   // Firestore no acepta listas dentro de listas: cada renglón va como texto JSON
   const cars=carsSorted().filter(c=>c.year&&!/^bod/i.test(c.code||'')&&!/bodega/i.test(c.id)).map(c=>({code:c.code,year:c.year||'',ver:c.ver||'',color:EXT[c.color]||'',foto:c.foto||'',n:items.filter(it=>String(it[3]).split(',').includes(c.code)).length}));
   const P0=NEG.promo;const promo=P0&&P0.on?{n:P0.n||'Promoción',pct:+P0.pct,ini:P0.ini,fin:P0.fin,todo:!!P0.todo,sel:P0.todo?[]:(P0.sel||[]).slice(0,400)}:null;
-  const ml=mlMap();return {v:3,fsug:fSug(),tc:tcNow(),promo,ml,cars,wa:fixWa(NEG.wa||NEG.tel),nombre:NEG.nombre||'',dir:NEG.dir||'',pie:NEG.pie||'',items:items.map(a=>JSON.stringify(a)),xs:xs.map(a=>JSON.stringify(a)),rev,borr:Object.keys(BORR).sort()}}
+  const ml=mlMap();return {v:3,pc:1,fsug:fSug(),pag:pagPct(),tc:tcNow(),promo,ml,cars,wa:fixWa(NEG.wa||NEG.tel),nombre:NEG.nombre||'',dir:NEG.dir||'',pie:NEG.pie||'',items:items.map(a=>JSON.stringify(a)),xs:xs.map(a=>JSON.stringify(a)),rev,borr:Object.keys(BORR).sort()}}
 function pubSync(){setTimeout(autoRev2mala,1500);clearTimeout(pubT);pubT=setTimeout(()=>{if(NEWV)return;// una app vieja no publica la tienda: taparía lo que puso la versión nueva
   mlSeedAlt();mlPub();if(!ME||CACHE.size||!navigator.onLine||!['carros','estado','precios','fotos','extras','config','publico'].every(k=>LOADED.has(k)))return;
   const snap=pubSnapshot();const js=JSON.stringify(snap);if(js===PUBLAST)return;PUBLAST=js;
@@ -1379,7 +1393,7 @@ async function adImage(key,src,lang){const isX=key.startsWith('X:');const x=isX?
   g.fillStyle='#fff';g.fillRect(0,0,W,W);const PH=730;
   if(src){try{const im=await loadImg(src);const r=Math.max(W/im.width,PH/im.height)*(src.startsWith('data:image/svg')||/\.svg/.test(src)?0.85:1);const w=im.width*r,h=im.height*r;g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.drawImage(im,(W-w)/2,(PH-h)/2,w,h);g.restore()}catch(e){}}
   const gr=g.createLinearGradient(0,PH-40,0,W);gr.addColorStop(0,'#1f5a4c');gr.addColorStop(1,'#123a31');g.fillStyle=gr;g.fillRect(0,PH,W,W-PH);
-  try{const lg=await loadImg('logo-trio-sm.png');g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect(28,28,150,150,26);g.fill();g.drawImage(lg,38,38,130,130)}catch(e){}
+  try{const lg=await loadImg('logo-rey-sm.png');g.drawImage(lg,24,24,170,170)}catch(e){}
   const act=enPromo(key)&&base;
   if(act){g.save();g.translate(W-20,20);g.fillStyle='#d4161f';g.beginPath();g.roundRect(-440,0,440,120,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='900 46px system-ui,sans-serif';
     g.fillText('🔥 '+String(NEG.promo.n).toUpperCase(),-220,54);g.font='800 40px system-ui,sans-serif';g.fillText('−'+NEG.promo.pct+'%',-220,102);g.restore()}
@@ -1404,7 +1418,7 @@ function fbText(key){const isX=key.startsWith('X:');const x=isX?xById(key.slice(
   const yrs=[...new Set(cars.map(c=>c.year).filter(Boolean))].join(', ');const f=(FOTOS[key]||[])[0];const cond=isX?x.cond:(f&&f.cond);
   const wa=fixWa(NEG.wa||NEG.tel);
   const pv=precioV(key,price);const pm=enPromo(key)&&price;
-  return `${pm?'🔥 '+NEG.promo.n.toUpperCase()+' −'+NEG.promo.pct+'% (hasta el '+promoFin()+')\n':''}${name} — Honda Accord 2018-2020 Sport (original)\n\n💲 ${pv?money(pv)+' MXN':'Precio a tratar'}${pm?' (antes '+money(price)+')':''}\n🔢 Número de parte: ${num}\n${cond?'✅ Estado: '+cond+'\n':''}🚗 Pieza original usada${yrs?' de Accord '+yrs:''}\n📍 Chihuahua, Chih.\n\n📲 WhatsApp: ${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}\n🛒 Ver fotos y más piezas: ${pubURL()}#p=${encodeURIComponent(key)}\n\n#HondaAccord #Accord2018 #Accord2019 #Accord2020 #RefaccionesChihuahua #Yonke`}
+  return `${pm?'🔥 '+NEG.promo.n.toUpperCase()+' −'+NEG.promo.pct+'% (hasta el '+promoFin()+')\n':''}${name} — Honda Accord 2018-2020 Sport (original)\n\n💲 ${pv?money(pv)+' MXN':'Precio a tratar'}${pm?' (antes '+money(price)+')':''}\n🔢 Número de parte: ${num}\n${cond?'✅ Estado: '+cond+'\n':''}🚗 Pieza original usada${yrs?' de Accord '+yrs:''}\n📍 Chihuahua, Chih.\n\n📲 WhatsApp: ${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}\n🛒 Ver fotos y más piezas: ${pubURL()}#p=${encodeURIComponent(key)}\n\n#HondaAccord #Accord2018 #Accord2019 #Accord2020 #RefaccionesChihuahua #ReyDelNorte`}
 async function fbFiles(key){const out=[];const fl=(FOTOS[key]||[]).slice(0,6);
   for(const f of fl){try{const u=(await getDoc(doc(fs,'fotosfull',f.id))).data()?.img||await thumbOf(f.id);if(u)out.push(u)}catch(e){const t=await thumbOf(f.id);if(t)out.push(t)}}
   if(!out.length&&!key.startsWith('X:')){const p=BYPN[key];try{const b=await bundle(p.s);const u=b[p.pn+'|'+p.ref];if(u)out.push(u)}catch(e){}}
@@ -1503,8 +1517,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(d.esppn){const i=PARTS.findIndex(x=>x.pn===d.esppn);if(i>=0)openPart(i);return}
   if('rhide' in d){const r=RESENAS.find(x=>x.id===d.rhide);if(r)setDoc(doc(fs,'resenas',r.id),{oculta:!r.oculta},{merge:true}).catch(e=>toast(errMsg(e)));return}
   if('rdel' in d){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='¿Borrar? Toca otra vez';return}deleteDoc(doc(fs,'resenas',d.rdel)).catch(e=>toast(errMsg(e)));return}
-  if('saveprecios' in d){const sube=+$('#n-sube').value,tc=+$('#n-tc').value;const s2=$('#pr-status');if(isNaN(sube)||sube<-50||sube>300||!(tc>5&&tc<60)){s2.className='status err';s2.textContent='Revisa los números.';return}
-    NEG=Object.assign({},NEG,{subeSug:sube,tc});setDoc(doc(fs,'config','negocio'),{subeSug:sube,tc},{merge:true}).catch(e=>{s2.className='status err';s2.textContent=errMsg(e)});s2.className='status ok';s2.textContent='Guardado. La tienda se actualiza en unos segundos.';pubSync();return}
+  if('saveprecios' in d){const sube=+$('#n-sube').value,tc=+$('#n-tc').value,pctAg=+$('#n-pag').value;const s2=$('#pr-status');if(isNaN(sube)||sube<-50||sube>300||!(tc>5&&tc<60)||!(pctAg>=10&&pctAg<=150)){s2.className='status err';s2.textContent='Revisa los números.';return}
+    NEG=Object.assign({},NEG,{subeSug:sube,tc,pctAg});setDoc(doc(fs,'config','negocio'),{subeSug:sube,tc,pctAg},{merge:true}).catch(e=>{s2.className='status err';s2.textContent=errMsg(e)});s2.className='status ok';s2.textContent='Guardado. La tienda se actualiza en unos segundos.';pubSync();return}
   if('saveneg' in d){const g=id=>$(id).value.trim();NEG=Object.assign({},NEG,{nombre:g('#n-nombre'),tel:g('#n-tel'),wa:g('#n-wa').replace(/\D/g,''),dir:g('#n-dir'),pie:g('#n-pie')});const s2=$('#n-status');
     setDoc(doc(fs,'config','negocio'),NEG).then(()=>{},e=>{s2.className='status err';s2.textContent=errMsg(e)});s2.className='status ok';s2.textContent='Guardado';return}
   if('close' in d){closeSheet();return}
@@ -1547,6 +1561,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(d.delcar){delCar(d.delcar,t);return}
   if(d.zoom!=null){openZoom(+d.zoom,+(d.zk||0),d.ref);return}
   if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).then(()=>{t.textContent='Copiado'},()=>{});return}
+  if('savemlp' in d){const p=PARTS[openIdx];const v=+$('#f-mlp').value||0,c=+$('#f-mlc').value;const stt=$('#p-status');if(!(c>=0&&c<=40)){stt.className='status err';stt.textContent='Revisa la comisión.';return}
+    const mlp=Object.assign({},NEG.mlp||{});mlp[p.pn]=[v,c];NEG=Object.assign({},NEG,{mlp});setDoc(doc(fs,'config','negocio'),{mlp:{[p.pn]:[v,c]}},{merge:true}).catch(e=>{stt.className='status err';stt.textContent=errMsg(e)});pubSync();openPart(openIdx);toast('Precio de Mercado Libre guardado');return}
   if('saveprice' in d){const p=PARTS[openIdx];const v=parseFloat($('#f-price').value)||0;const stt=$('#p-status');PRICE[p.pn]=v;
     setDoc(doc(fs,'precios',p.pn),{price:v,es:p.es}).catch(e=>{stt.className='status err';stt.textContent=errMsg(e)});stt.className='status ok';stt.textContent='Guardado';return}
   if('addalt' in d){const v=$('#alt-in').value.trim().toUpperCase().replace(/\s+/g,'');const p=PARTS[openIdx];if(v.length<4){toast('Escribe el número completo');return}
