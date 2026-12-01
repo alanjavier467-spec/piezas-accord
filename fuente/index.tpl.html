@@ -139,6 +139,14 @@ function mlSeedAlt(){if(!OWN||!ALTOK||!LOADED.has('config')||NEG.mlAlt)return;co
   NEG=Object.assign({},NEG,{mlAlt:date});b.set(doc(fs,'config','negocio'),{mlAlt:date},{merge:true});b.commit().catch(e=>console.warn('mlAlt',e))}
 const mlMap=()=>{const m=Object.assign({},ML_BASE,NEG.ml||{});for(const k in m)if(!m[k])delete m[k];return m};
 const mlOf=k=>mlMap()[k]||'';
+// ---- precio en la TIENDA (lo que ve el cliente) ----
+// 1) si está en Mercado Libre: el precio de ML menos la comisión que cobra ML (así conviene comprar directo)
+// 2) si no: solo el precio que el dueño guardó a mano; 3) las demás salen "Precio a consultar" y el cliente pregunta
+// precios de ML leídos de la cuenta de Alan el 2026-11-30 ([precio, % comisión]); lo que cambie el dueño se guarda en config/negocio.mlp
+const MLP_BASE={"18200-TVA-A03":[2190,12],"33550-TVA-A01":[3499,16],"34404-T2A-A21":[1899,12],"35190-TVA-A01":[850,13],"35800-TBA-A01":[399,13],"35881-TBA-A01":[1299,13],"36166-TVA-A01":[349,13],"36809-TVA-A12":[650,13],"38387-TVA-A31":[390,13],"72160-TVA-A01ZA":[450,13],"74485-TVA-A10":[450,13],"76258-TVA-A02":[2999,16],"77100-TVA-A00ZA":[3499,16],"77200-TVA-A01ZA":[590,13],"77220-TVA-A01ZA":[690,13],"77241-TVA-A01ZA":[650,13],"77248-TVA-A21ZA":[1290,13],"77265-TVA-A01ZA":[650,13],"77267-TVA-A01ZA":[450,13],"77281-TVA-A02ZB":[899,15],"77293-TVA-A01ZA":[899,13],"77302-TVA-A01ZA":[749,13],"77360-TVA-A01ZA":[650,13],"81121-TVC-A43ZD":[3499,13],"81131-TVC-A43ZA":[2999,13],"81238-TLA-A01ZA":[699,13],"81521-TVC-A53ZD":[3499,13],"81531-TVC-A53ZA":[2999,13],"81638-TVA-A51ZA":[999,13],"81647-TBA-A11ZA":[849,13],"81648-TLA-A01ZA":[599,13],"81651-TLA-A01ZA":[300,13],"81652-TLA-A31ZA":[1650,13],"81653-SDB-A71":[900,13],"82131-TVC-A43ZA":[3499,13],"82150-TVC-L03ZA":[1499,13],"82521-TVC-A43ZA":[1799,13],"82550-TVC-L03ZA":[1499,13],"82620-TVA-003":[499,13],"83111-TVA-A11ZA":[450,13],"83160-TVA-A11ZA":[450,13],"83415-TVA-A01":[299,13],"83420-TVA-A01ZA":[899,13],"83430-TVA-A01ZA":[899,13],"83750-TVA-A21ZA":[1600,13],"84121-TVA-A01ZA":[549,13],"84151-TVA-A01ZA":[899,13],"84171-TVA-A01ZA":[549,13],"84501-TVA-A04ZA":[549,13],"84507-TVA-A01ZA":[249,13],"84551-TVA-A04ZA":[549,13],"84630-TVA-A01ZA":[999,13],"84651-TVA-A02ZA":[799,13]};
+const mlpMap=()=>Object.assign({},MLP_BASE,NEG.mlp||{});
+const mlpOf=k=>{const m=mlpMap()[k];return m&&+m[0]>0&&mlOf(k)?m:null};
+const tiendaPrecio=pn=>{const m=mlpOf(pn);if(m)return Math.max(10,Math.floor(m[0]*(1-(+m[1]||13)/100)/10)*10);return +PRICE[pn]||+(BYPN[pn]||{}).pv||0};
 const mlURL=id=>'https://articulo.mercadolibre.com.mx/MLM-'+id;
 const mlAdmin=id=>'https://vendedores.mercadolibre.com.mx/publicaciones?search='+id;
 const mlParse=t=>{const m=String(t||'').toUpperCase().match(/MLM-?(\d{8,12})/)||String(t||'').match(/^\s*#?(\d{8,12})\s*$/);return m?m[1]:''};
@@ -467,7 +475,8 @@ function openPart(i){openIdx=i;SHEET='part';const p=PARTS[i];const s=SECS[p.s];c
     <div class="row">${alts.length?alts.map(a=>`<span class="alt">${esc(a)}<button data-delalt="${esc(a)}" aria-label="Quitar">×</button></span>`).join(''):'<span class="hint">Sin números alternos.</span>'}</div>
     <div class="drow"><input id="alt-in" placeholder="Ej. 71110-TVA-A20" style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink);font-family:var(--f-mono);text-transform:uppercase;min-width:0"><button class="btn ghost" data-addalt>Agregar</button></div></div>
    ${OWN?`<div class="card form"><span class="hint">Precio de venta${isSug(p.pn)?' (sugerido'+(subePct()?', +'+subePct()+'%':'')+')':''}</span><div class="price">${money(priceOf(p.pn))}</div>${newOf(p)?`<span class="hint">Nueva Honda (lista EE.UU., $${tcNow()} por dólar): <b>${money(newOf(p))}</b>${priceOf(p.pn)<newOf(p)?' · el cliente ahorra '+Math.round((1-priceOf(p.pn)/newOf(p))*100)+'%':' · ⚠ tu precio está arriba de la nueva'}</span>`:''}
-     <label class="f" for="f-price">Poner mi precio (MXN)<input id="f-price" type="number" inputmode="decimal" min="0" placeholder="Sugerido: ${esc(sugOf(p.pn)||'')}" value="${esc(pr)}"></label><button class="btn ghost" data-saveprice>Guardar precio</button><div class="status" id="p-status"></div></div>`
+     <label class="f" for="f-price">Poner mi precio (MXN)<input id="f-price" type="number" inputmode="decimal" min="0" placeholder="Sugerido: ${esc(sugOf(p.pn)||'')}" value="${esc(pr)}"></label><button class="btn ghost" data-saveprice>Guardar precio</button><div class="status" id="p-status"></div>
+     ${(()=>{const tp=tiendaPrecio(p.pn),mp=mlpOf(p.pn);return `<div class="hint" style="margin-top:8px;border-top:1px solid #0002;padding-top:8px">🛍 <b>En la página (clientes):</b> ${tp?money(tp):'<b>Precio a consultar</b> (ponle tu precio para que se vea)'}${mp?` · en Mercado Libre ${money(mp[0])} menos ${mp[1]}% de comisión`:''}</div>${mlOf(p.pn)?`<div class="two"><label class="f" for="f-mlp">Precio en Mercado Libre<input id="f-mlp" type="number" inputmode="decimal" min="0" value="${esc(mp?mp[0]:'')}"></label><label class="f" for="f-mlc">Comisión ML (%)<input id="f-mlc" type="number" inputmode="decimal" min="0" max="40" value="${esc(mp?mp[1]:13)}"></label></div><button class="btn ghost" data-savemlp>Guardar precio de Mercado Libre</button>`:''}`})()}</div>`
      :`<div class="card"><span class="hint">Precio de venta</span><div class="price">${money(priceOf(p.pn))}</div>${newOf(p)?`<span class="hint">Nueva Honda: ${money(newOf(p))}</span>`:''}</div>`}
    ${OWN&&espDe(p.pn).length?`<div class="card form" style="border:2px solid var(--tag)"><b>🔔 ${espDe(p.pn).length} cliente${espDe(p.pn).length>1?'s esperan':' espera'} esta pieza</b>${espDe(p.pn).map(espRow).join('')}</div>`:''}
    <div class="card"><b style="font-family:var(--f-display);font-size:19px;text-transform:uppercase">¿En qué carro está?</b>
@@ -1015,12 +1024,13 @@ async function qrSave(t){try{const b=await fetch(qrSrc(1000)).then(r=>{if(!r.ok)
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qr-tienda.png';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),800)}catch(e){t.textContent='Sin internet: inténtalo otra vez'}}
 function pubSnapshot(){const items=[],rev=[];
   for(const pn of UPN){const a=availCars(pn);if(!a.length)continue;const f=(FOTOS[pn]||[])[0];
-    items.push([pn,priceOf(pn),a.reduce((t,o)=>t+o.x.n,0),a.map(o=>o.c.code).join(','),(FOTOS[pn]||[]).slice(0,5).map(x=>x.id).join(','),f?(f.cond||''):'',isSug(pn)?1:0,a.every(o=>o.x.s==='esta')?1:0])}
+    const tp=tiendaPrecio(pn),mp=mlpOf(pn);
+    items.push([pn,tp,a.reduce((t,o)=>t+o.x.n,0),a.map(o=>o.c.code).join(','),(FOTOS[pn]||[]).slice(0,5).map(x=>x.id).join(','),f?(f.cond||''):'',tp?0:1,a.every(o=>o.x.s==='esta')?1:0,mp?+mp[0]:0,mp?+mp[1]:0])}
   const xs=xColl(EXTRAS.filter(xAvail)).map(x=>{const f=(FOTOS['X:'+x.id]||[])[0];return [x.id,x.name,x.num||'',x.price||0,x.qty,x.codes.join(','),(FOTOS['X:'+x.id]||[]).slice(0,5).map(y=>y.id).join(','),x.cond||'']});
   // Firestore no acepta listas dentro de listas: cada renglón va como texto JSON
   const cars=carsSorted().filter(c=>c.year&&!/^bod/i.test(c.code||'')&&!/bodega/i.test(c.id)).map(c=>({code:c.code,year:c.year||'',ver:c.ver||'',color:EXT[c.color]||'',foto:c.foto||'',n:items.filter(it=>String(it[3]).split(',').includes(c.code)).length}));
   const P0=NEG.promo;const promo=P0&&P0.on?{n:P0.n||'Promoción',pct:+P0.pct,ini:P0.ini,fin:P0.fin,todo:!!P0.todo,sel:P0.todo?[]:(P0.sel||[]).slice(0,400)}:null;
-  const ml=mlMap();return {v:3,fsug:fSug(),pag:pagPct(),tc:tcNow(),promo,ml,cars,wa:fixWa(NEG.wa||NEG.tel),nombre:NEG.nombre||'',dir:NEG.dir||'',pie:NEG.pie||'',items:items.map(a=>JSON.stringify(a)),xs:xs.map(a=>JSON.stringify(a)),rev,borr:Object.keys(BORR).sort()}}
+  const ml=mlMap();return {v:3,pc:1,fsug:fSug(),pag:pagPct(),tc:tcNow(),promo,ml,cars,wa:fixWa(NEG.wa||NEG.tel),nombre:NEG.nombre||'',dir:NEG.dir||'',pie:NEG.pie||'',items:items.map(a=>JSON.stringify(a)),xs:xs.map(a=>JSON.stringify(a)),rev,borr:Object.keys(BORR).sort()}}
 function pubSync(){setTimeout(autoRev2mala,1500);clearTimeout(pubT);pubT=setTimeout(()=>{if(NEWV)return;// una app vieja no publica la tienda: taparía lo que puso la versión nueva
   mlSeedAlt();mlPub();if(!ME||CACHE.size||!navigator.onLine||!['carros','estado','precios','fotos','extras','config','publico'].every(k=>LOADED.has(k)))return;
   const snap=pubSnapshot();const js=JSON.stringify(snap);if(js===PUBLAST)return;PUBLAST=js;
@@ -1208,6 +1218,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(d.delcar){delCar(d.delcar,t);return}
   if(d.zoom!=null){openZoom(+d.zoom,+(d.zk||0),d.ref);return}
   if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).then(()=>{t.textContent='Copiado'},()=>{});return}
+  if('savemlp' in d){const p=PARTS[openIdx];const v=+$('#f-mlp').value||0,c=+$('#f-mlc').value;const stt=$('#p-status');if(!(c>=0&&c<=40)){stt.className='status err';stt.textContent='Revisa la comisión.';return}
+    const mlp=Object.assign({},NEG.mlp||{});mlp[p.pn]=[v,c];NEG=Object.assign({},NEG,{mlp});setDoc(doc(fs,'config','negocio'),{mlp:{[p.pn]:[v,c]}},{merge:true}).catch(e=>{stt.className='status err';stt.textContent=errMsg(e)});pubSync();openPart(openIdx);toast('Precio de Mercado Libre guardado');return}
   if('saveprice' in d){const p=PARTS[openIdx];const v=parseFloat($('#f-price').value)||0;const stt=$('#p-status');PRICE[p.pn]=v;
     setDoc(doc(fs,'precios',p.pn),{price:v,es:p.es}).catch(e=>{stt.className='status err';stt.textContent=errMsg(e)});stt.className='status ok';stt.textContent='Guardado';return}
   if('addalt' in d){const v=$('#alt-in').value.trim().toUpperCase().replace(/\s+/g,'');const p=PARTS[openIdx];if(v.length<4){toast('Escribe el número completo');return}

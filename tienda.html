@@ -54,7 +54,7 @@ main{min-width:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 18px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
 .btn.dark{background:var(--green);border-color:var(--green);color:#fff}
 .btn.lime{background:var(--lime);border-color:var(--lime);color:var(--green)}
-.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}.mlbtn{display:flex;align-items:center;gap:12px;background:#ffe600;color:#2d3277;border-radius:12px;padding:13px 16px;text-decoration:none;box-shadow:0 2px 0 #e0c800;font-size:16px}.mlbtn b{display:block;font-size:17px}.mlbtn small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}.mlbtn .mlic{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:19px;flex:none}.mlbtn .mlgo{margin-left:auto;font-size:26px;font-weight:700}.mlbtn:active{transform:translateY(1px)}
+.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}.ownbox{border:2px dashed #c99a00;background:#fff8e1;border-radius:14px;padding:14px;display:grid;gap:10px}.ownbox b{font-size:14px}.ownbox .row{display:flex;gap:8px;flex-wrap:wrap}.ownbox label{display:grid;gap:4px;font-size:12.5px;flex:1;min-width:120px}.ownbox input{font:inherit;padding:10px;border:1px solid #0003;border-radius:10px;width:100%}.ownbox .st{font-size:12.5px}.mlref{font-size:13px;color:var(--muted);margin:0}.mlbtn{display:flex;align-items:center;gap:12px;background:#ffe600;color:#2d3277;border-radius:12px;padding:13px 16px;text-decoration:none;box-shadow:0 2px 0 #e0c800;font-size:16px}.mlbtn b{display:block;font-size:17px}.mlbtn small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}.mlbtn .mlic{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:19px;flex:none}.mlbtn .mlgo{margin-left:auto;font-size:26px;font-weight:700}.mlbtn:active{transform:translateY(1px)}
 .page{padding:26px 40px 60px;max-width:1360px}
 .hero{background:var(--green);border-radius:22px;color:#fff;padding:46px 40px;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:20px;position:relative;overflow:hidden}
 .hero .kicker{color:var(--lime)}
@@ -258,7 +258,7 @@ const fapp=initializeApp({"apiKey": "AIzaSyDzuZ87H9TLq6RHyDx0Vd_K_ancv7EguhI", "
 const normUser=u=>String(u||'').trim().toLowerCase().normalize('NFC');
 async function userEmail(u){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normUser(u)));return 'u'+[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'@usuarios.piezas-accord.app'}
 const pinPass=p=>'pin-'+p+'-pz';const okPin=p=>/^\d{4}$/.test(p);
-let ME=null,CLI=null,STAFF=false,SIGNING=false;
+let ME=null,CLI=null,STAFF=false,OWNER=false,SIGNING=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
@@ -405,7 +405,7 @@ const hook=root=>root.querySelectorAll('img[data-k],img[data-f]').forEach(i=>io.
 const waNum=()=>{let w=String(INV.wa||'').replace(/\D/g,'');if(!w||w==='6142637975')w='6142737975';return w.length===10?'52'+w:w};
 const waLink=t=>'https://wa.me/'+waNum()+'?text='+encodeURIComponent(t);
 // botón 💬 de quejas y sugerencias (abajo a la izquierda); en el teléfono se sube para no tapar las pestañas
-Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261130-2118',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
+Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261130-2131',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
   quien:()=>CLI?{rol:'cliente',nombre:CLI.name||'',tel:CLI.tel||'',uid:CLI.uid}:ME?{rol:STAFF?'vendedor':'visitante',uid:ME.uid}:{rol:'visitante'}});
 {const mq=matchMedia('(max-width:900px)');const f=()=>Quejas.pinta({up:mq.matches});f();mq.addEventListener&&mq.addEventListener('change',f)}
 const numFor=(it,v)=>{if(it.x)return it.pn;if(v&&it.y&&it.y[v])return it.y[v];return it.pn};
@@ -473,7 +473,7 @@ function cardHTML(it){const on=inQ(it.k);const num=numFor(it,st.ver);
    ${it.ex==='no'?'':it.vars?`<button class="add" data-det="${esc(it.k)}" aria-label="Elegir color">+</button>`:`<button class="add ${on?'on':''}" data-q="${esc(it.k)}" aria-label="${on?'Quitar de':'Agregar a'} mi cotización">${on?'✓':'+'}</button>`}</div></div></div>`}
 function filtered(){const nq=norm(st.q).trim(),w=nq.split(/\s+/).filter(Boolean),c=nq.replace(/[\s-]/g,'');if(!BUS)BUS=mkBuscador(norm,ALL.map(it=>it.es+' '+(it.en||'')+' '+(it.secName||'')));const EX=w.length?BUS.expandir(nq):{grupos:[]};
   return ALL.filter(it=>(!st.carf||String(it.cars||'').split(',').includes(st.carf))&&(!st.cat||it.cat===st.cat)&&(!st.sec||String(it.s)===st.sec)&&(!st.stock||it.av)&&(!st.promo||it.promo)&&fitsVer(it,st.ver)&&
-    (!w.length||(c.length>=3&&/\d/.test(c)&&(it.pnk.includes(c)||Object.values(it.y||{}).some(v=>v&&v.replace(/-/g,'').toLowerCase().includes(c))))||BUS.cumple(it.key,EX.grupos)))}
+    (!w.length||(c.length>=3&&/\d/.test(c)&&(it.pnk.includes(c)||Object.values(it.y||{}).flat().some(v=>v&&String(v).replace(/-/g,'').toLowerCase().includes(c))))||BUS.cumple(it.key,EX.grupos)))}
 // ---- carruseles (donadores y destacados) ----
 const donors=()=>(INV.cars||[]).filter(c=>c.year&&!/^bod/i.test(c.code||''));
 const donorCard=c=>`<div class="card"><div class="ph" style="cursor:default">${c.foto?`<img class="real" src="${c.foto}" alt="Honda Accord ${esc(c.year)}">`:'<span class="box"><img class="mini big2" src="mini-accord.png" alt=""></span>'}<span class="tag ok">${esc(c.code)}</span></div>
@@ -529,7 +529,7 @@ function vInicio(){const nAv=ALL.filter(i=>i.av).length;const arr=sortArr(filter
    <div class="chips"><button class="chip ic" data-cat="" aria-pressed="${!st.cat}">${ico('')}Todas</button>${CATS.map(c=>`<button class="chip ic" data-cat="${esc(c)}" aria-pressed="${st.cat===c}">${ico(c)}${esc(c)}</button>`).join('')}
     <button class="chip" data-stock aria-pressed="${st.stock}">✓ Solo en existencia${nAv?' ('+nAv+')':''}</button>${PR&&PR.act&&ALL.some(i=>i.promo)?`<button class="chip" data-promochip aria-pressed="${st.promo}">🔥 ${esc(PR.n)} (${ALL.filter(i=>i.promo).length})</button>`:''}</div>
    <div class="secrow"><label for="sec">Sección</label><select id="sec"><option value="">Todas las secciones</option>${secs.map(s=>`<option value="${s.i}" ${st.sec===String(s.i)?'selected':''}>${esc(s.es)}</option>`).join('')}</select></div>
-   ${nAv?'':`<div class="note"><b>Catálogo completo de Honda Accord Sport.</b> Los precios son sugeridos; confirmamos existencia y compatibilidad por WhatsApp antes de cobrar.</div>`}
+   ${nAv?'':`<div class="note"><b>Catálogo completo de Honda Accord Sport.</b> Si una pieza dice “Precio a consultar”, pregúntanos por WhatsApp y te damos precio. Confirmamos existencia y compatibilidad antes de cobrar.</div>`}
    ${st.carf?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Mostrando solo piezas del carro <b>${esc(st.carf)}</b></span><button class="chip" data-carf="">✕ Ver todas</button></div>`:''}<div class="meta-row" style="align-items:center"><span>${arr.length.toLocaleString('es-MX')} piezas${st.ver?' para '+esc(VERS.find(v=>v[0]===st.ver)[1]):''}</span><label style="display:flex;align-items:center;gap:8px">Ordenar por<select id="sort" class="sortsel">${SORTS.map(([k,l])=>`<option value="${k}" ${st.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
    ${arr.length?`<div class="grid">${arr.slice(0,st.limit).map(cardHTML).join('')}</div>${arr.length>st.limit?`<button class="btn more" data-more>Ver más piezas (${(arr.length-st.limit).toLocaleString('es-MX')})</button>`:''}`
    :`<div class="empty"><b>No encontramos esa pieza.</b><br><br>Puede que la tengamos y aún no esté publicada.<br><br><a class="btn wa" target="_blank" rel="noopener" href="${waLink('Hola, busco esta pieza de Honda Accord: '+st.q)}">Preguntar por WhatsApp</a></div>`}`;
@@ -639,8 +639,10 @@ async function acctSubmit(){const reg=openAcct.reg;const g=id=>(($(id)||{}).valu
     SIGNING=true;const cred=await createUserWithEmailAndPassword(auth,email,pinPass(p));
     await setDoc(doc(fs,'clientes',cred.user.uid),{user:u,name,tel:g('#a-tel').replace(/\D/g,''),email,created:new Date().toISOString()});SIGNING=false;await onUser(cred.user)}
   catch(e){SIGNING=false;err(e.code==='auth/email-already-in-use'?'Ese usuario ya existe. Elige otro.':e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'?'Usuario o PIN incorrectos.':e.code==='auth/too-many-requests'?'Demasiados intentos. Espera unos minutos.':'No se pudo: '+(e.code||e.message))}}
-async function onUser(u){ME=u;CLI=null;STAFF=false;
+async function onUser(u){ME=u;CLI=null;STAFF=false;OWNER=false;
   if(u){try{const c=await getDoc(doc(fs,'clientes',u.uid));if(c.exists())CLI=Object.assign({uid:u.uid},c.data());else STAFF=true}catch(e){}}
+  // dueño: el correo principal o una cuenta de vendedor activa con rol "dueño" (igual que en las reglas de Firebase)
+  if(STAFF){OWNER=(u.email||'').toLowerCase()==='alanjavier467@gmail.com'.toLowerCase();if(!OWNER){try{const p=await getDoc(doc(fs,'users',u.uid));OWNER=!!(p.exists()&&p.data().active&&p.data().role==='dueño')}catch(e){}}if(OWNER&&DETK&&!modal.hidden)openDet(DETK)}
   $('#staffbar').hidden=!STAFF;acctLabel();if(CLI&&!modal.hidden){const go=()=>{location.hash='#cuenta'};if(history.state&&history.state.det){window.addEventListener('popstate',()=>setTimeout(go,30),{once:true});history.back()}else{closeDet();go()}}if(st.route==='cuenta'||st.route==='cotizacion')render()}
 async function vCuenta(){if(!CLI){view.innerHTML=`<div class="empty">Inicia sesión para ver tu cuenta.<br><br><button class="btn dark" data-acct="">Iniciar sesión / Registrarse</button></div>`;return}
   view.innerHTML=`<div class="qt"><div class="kicker">Mi cuenta · Cliente</div><h1>Hola, ${esc(CLI.name||CLI.user)}</h1>
@@ -670,12 +672,32 @@ async function openDet(k){let it=byK(k);if(!it)return;
    <dl class="meta">${it.cond?`<dt>Estado</dt><dd>${esc(it.cond)}</dd>`:''}<dt>Número de parte</dt><dd><span class="pn">${esc(numFor(it,st.ver))}</span></dd></dl>
    ${vers?`<div><div class="kicker" style="margin-bottom:6px">Número por versión</div><div class="vers">${vers}</div></div>`:''}
    ${it.ex==='no'?avisaHTML(it):`<button class="btn ${on?'':'lime'}" data-q="${esc(k)}">${on?'✓ En tu cotización (quitar)':'+ Agregar a mi cotización'}</button>`}
-   <a class="btn wa" target="_blank" rel="noopener" href="${waLink('Hola, me interesa esta pieza de Honda Accord: '+it.es+' ('+numFor(it,st.ver)+'). ¿Sigue disponible?')}">Preguntar por WhatsApp</a>
-   ${it.ex==='av'&&mlId(k)?`<a class="mlbtn" target="_blank" rel="noopener" href="https://articulo.mercadolibre.com.mx/MLM-${esc(mlId(k))}"><span class="mlic">🛒</span><span><b>Comprar en Mercado Libre</b><small>Paga con tarjeta · compra protegida</small></span><span class="mlgo">›</span></a>`:''}
+   <a class="btn wa" target="_blank" rel="noopener" href="${waLink(it.ex==='av'&&!it.price?'Hola, vi que tienen disponible esta pieza de Honda Accord: '+it.es+' ('+numFor(it,st.ver)+'). ¿Qué precio tiene?':'Hola, me interesa esta pieza de Honda Accord: '+it.es+' ('+numFor(it,st.ver)+'). ¿Sigue disponible?')}">${it.ex==='av'&&!it.price?'Pregunta el precio por WhatsApp':'Preguntar por WhatsApp'}</a>
+   ${it.ex==='av'&&mlId(k)?`<a class="mlbtn" target="_blank" rel="noopener" href="https://articulo.mercadolibre.com.mx/MLM-${esc(mlId(k))}"><span class="mlic">🛒</span><span><b>Comprar en Mercado Libre</b><small>Paga con tarjeta · compra protegida</small></span><span class="mlgo">›</span></a>${it.mlp&&it.price&&it.mlp>it.price?`<p class="mlref">En Mercado Libre cuesta ${money(it.mlp)}. Comprando directo con nosotros te ahorras ${money(it.mlp-it.price)}.</p>`:''}`:''}
+   ${OWNER?ownHTML(it):''}
    <p style="font-size:12.5px;color:var(--muted);margin:0">Pieza original usada. Si quieres más fotos, pídelas por WhatsApp.</p></div>`;
   if(modal.hidden)history.pushState({det:1},'');modal.hidden=false;modal.scrollTop=0;document.body.style.overflow='hidden';hook(modal);
   GAL={it,i:CARDV[k]||0};showGal()}
 let GAL=null;const fullc={};
+// ---- dueño: editar el precio desde la tienda (se guarda igual que en la app y la tienda se actualiza al momento) ----
+function ownHTML(it){if(it.vars)return '';const ml=!it.x&&mlId(it.k);
+  return `<div class="ownbox" data-own="${esc(it.k)}"><b>✏️ Solo tú (dueño) ves esto</b>
+   ${ml?`<div class="row"><label>Precio en Mercado Libre<input id="o-mlp" type="number" inputmode="decimal" min="0" value="${esc(it.mlp||'')}"></label><label>Comisión ML (%)<input id="o-mlc" type="number" inputmode="decimal" min="0" max="40" value="${esc(it.mlc||13)}"></label></div><span class="st" style="color:var(--muted)">En la página sale el precio de ML menos la comisión.</span>`
+   :`<div class="row"><label>Precio en la página (MXN) · vacío = “Precio a consultar”<input id="o-pr" type="number" inputmode="decimal" min="0" value="${esc(it.price||'')}"></label></div>`}
+   <div class="row"><button class="btn dark" data-ownsave="${esc(it.k)}">Guardar</button><a class="btn" href="index.html">Fotos, existencia y más en mi app ›</a></div><div class="st" id="o-st"></div></div>`}
+async function ownSave(k){const it=byK(k);if(!it||!OWNER)return;const stt=$('#o-st');const ml=!it.x&&mlId(k);let nuevo=0;
+  try{stt.textContent='Guardando…';
+    if(ml){const v=+$('#o-mlp').value||0,c=+$('#o-mlc').value;if(!(c>=0&&c<=40))throw new Error('Revisa la comisión');
+      await setDoc(doc(fs,'config','negocio'),{mlp:{[it.pn]:[v,c]}},{merge:true});nuevo=v>0?Math.max(10,Math.floor(v*(1-c/100)/10)*10):0;
+      await pubPatch(r=>{if(r[0]!==it.pn)return r;r[1]=nuevo;r[6]=nuevo?0:1;r[8]=v;r[9]=c;return r},null)}
+    else{const v=Math.max(0,+$('#o-pr').value||0);nuevo=v;
+      if(it.x){const id=k.slice(2);await setDoc(doc(fs,'extras',id),{price:v},{merge:true});await pubPatch(null,r=>{if(r[0]===id)r[3]=v;return r})}
+      else{await setDoc(doc(fs,'precios',it.pn),{price:v,es:it.es});await pubPatch(r=>{if(r[0]!==it.pn)return r;r[1]=v;r[6]=v?0:1;return r},null)}}
+    stt.textContent=nuevo?'✓ Guardado. En la página sale en '+money(nuevo)+'.':'✓ Guardado. Sale como “Precio a consultar”.'}
+  catch(e){stt.textContent='No se pudo guardar: '+(e.code||e.message)}}
+// cambia una pieza dentro de publico/inventario sin esperar a que la app la vuelva a publicar
+async function pubPatch(fi,fx){const ref=doc(fs,'publico','inventario');const s=await getDoc(ref);if(!s.exists())return;const d=s.data();
+  if(fi)d.items=(d.items||[]).map(x=>JSON.stringify(fi(JSON.parse(x))));if(fx)d.xs=(d.xs||[]).map(x=>JSON.stringify(fx(JSON.parse(x))));d.t=new Date().toISOString();await setDoc(ref,d)}
 // ---- "Avísame cuando llegue": el cliente deja sus datos y le avisamos cuando llegue un carro con la pieza ----
 function avisaHTML(it){const ya=LSg('avisos',[]).includes(it.k);
   if(ya)return `<div class="note">🔔 <b>Ya te vamos a avisar</b> cuando llegue esta pieza. Si quieres, también pregúntanos por WhatsApp.</div>`;
@@ -695,7 +717,7 @@ async function showGal(){if(!GAL)return;const {it}=GAL;const V=viewsOf(it);if(!V
   if(v.t==='real'){try{const u=fullc[v.id]||(fullc[v.id]=(await getDoc(doc(fs,'fotosfull',v.id))).data()?.img);const im=box.querySelector('img');if(u&&im&&GAL&&viewsOf(GAL.it)[GAL.i]===v)im.src=u}catch(e){}}}
 function closeDet(){modal.hidden=true;document.body.style.overflow=''}
 // ---- eventos ----
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-swap],[data-det],[data-go],[data-acct]');if(!t)return;const d=t.dataset;if(d.star){RSTAR=+d.star;document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=RSTAR));return}if('rsend' in d){sendResena();return}if(d.avisa){avisar(d.avisa);return}
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-swap],[data-det],[data-go],[data-acct]');if(!t)return;const d=t.dataset;if(d.star){RSTAR=+d.star;document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=RSTAR));return}if('rsend' in d){sendResena();return}if(d.avisa){avisar(d.avisa);return}if(d.ownsave){ownSave(d.ownsave);return}
   if('acct' in d){e.preventDefault();openAcct.reg=false;openAcct(d.acct||'cliente');return}
   if(d.atab){openAcct(d.atab);return}
   if('areg' in d){openAcct.reg=!openAcct.reg;openAcct('cliente');return}
@@ -729,7 +751,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('popstate',e=>{if(!modal.hidden&&!(history.state&&history.state.det))closeDet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)history.back()});
 // ---- si el navegador guardó una versión vieja de la página, se actualiza sola ----
-const TV='20261130-2118';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
+const TV='20261130-2131';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
 // ---- carga ----
 // arma el catálogo a partir del documento público (se vuelve a llamar si el documento cambia)
 function applyInv(snap,dj){const SNAP=!!(snap&&snap.exists());INV=Object.assign({wa:'6142737975',items:[],xs:[]},SNAP?snap.data():{});
@@ -737,10 +759,10 @@ function applyInv(snap,dj){const SNAP=!!(snap&&snap.exists());INV=Object.assign(
   if(INV.cars&&INV.cars.length){try{localStorage.setItem('tCars',JSON.stringify(INV.cars))}catch(e){}}
   else{try{const c=JSON.parse(localStorage.getItem('tCars')||'null');if(c&&c.length)INV.cars=c}catch(e){}}
   const P=a=>typeof a==='string'?JSON.parse(a):a;const REV=new Set(INV.rev||[]);ALL=[];
-  const inv={};(INV.items||[]).map(P).forEach(([pn,price,n,cars,f,cond,sug,ec])=>{inv[pn]={price,n,f:String(f||'').split(',')[0],fids:String(f||'').split(',').filter(Boolean),cond,sug,cars,ec:!!ec}});
+  const inv={};(INV.items||[]).map(P).forEach(([pn,price,n,cars,f,cond,sug,ec,mlp,mlc])=>{inv[pn]={price,n,f:String(f||'').split(',')[0],fids:String(f||'').split(',').filter(Boolean),cond,sug,cars,ec:!!ec,mlp:+mlp||0,mlc:mlc==null?13:+mlc}});
   const seen=new Set(),BORR=new Set(INV.borr||[]);
   for(const p of dj.parts){if(seen.has(p.pn)||BORR.has(p.pn+'|'+p.s+'|'+p.ref))continue;seen.add(p.pn);const s=SECS[p.s];const iv=inv[p.pn];
-    ALL.push({k:p.pn,pn:p.pn,es:p.es,en:p.en,s:p.s,ref:p.ref,y:p.y||null,cat:s.cat.split(' / ')[0],secName:s.es,price:iv?iv.price:p.pv||(p.lp&&INV.pag?niceP(Math.round(p.lp*(+INV.tc||18.7)/10)*10*INV.pag/100):niceP((p.sp||0)*(+INV.fsug||1.5))),nuevo:p.lp?Math.round(p.lp*(+INV.tc||18.7)/10)*10:0,sug:iv?!!iv.sug:true,av:!!iv,ex:iv?'av':(!SNAP?'rev':'no'),enc:!!(iv&&iv.ec),cars:iv&&iv.cars||'',n:iv?iv.n:0,f:iv&&iv.f||'',fids:iv?iv.fids:[],cond:iv&&iv.cond||'',
+    ALL.push({k:p.pn,pn:p.pn,es:p.es,en:p.en,s:p.s,ref:p.ref,y:p.y||null,cat:s.cat.split(' / ')[0],secName:s.es,price:iv?iv.price:INV.pc?(p.pv||0):p.pv||(p.lp&&INV.pag?niceP(Math.round(p.lp*(+INV.tc||18.7)/10)*10*INV.pag/100):niceP((p.sp||0)*(+INV.fsug||1.5))),nuevo:p.lp?Math.round(p.lp*(+INV.tc||18.7)/10)*10:0,sug:iv?!!iv.sug:true,av:!!iv,ex:iv?'av':(!SNAP?'rev':'no'),enc:!!(iv&&iv.ec),cars:iv&&iv.cars||'',n:iv?iv.n:0,f:iv&&iv.f||'',fids:iv?iv.fids:[],cond:iv&&iv.cond||'',mlp:iv&&iv.mlp||0,mlc:iv?iv.mlc:13,
       pnk:p.pn.replace(/-/g,'').toLowerCase(),key:norm(p.es+' '+p.en+' '+s.es+' '+p.pn)})}
   for(const [id,name,num,price,n,car,f,cond] of (INV.xs||[]).map(P)){ALL.push({k:'X:'+id,x:1,pn:num,es:name,en:'',s:null,cat:'Otras',secName:'Pieza adicional',price,sug:false,av:true,ex:'av',cars:car||'',fids:String(f||'').split(',').filter(Boolean),n,f,cond,pnk:norm(num).replace(/[^a-z0-9]/g,''),key:norm(name+' '+num+' '+cond)})}
   LASTINV=[snap,dj];PR=promoOf();if(PR&&PR.act){const sel=new Set(PR.sel||[]);ALL.forEach(it=>{if(it.ex==='av'&&it.price&&(PR.todo||sel.has(it.k))){it.antes=it.price;it.price=promoR(it.price*(1-PR.pct/100));it.promo=1}})}

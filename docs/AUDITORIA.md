@@ -72,3 +72,8 @@ Pruebas `prueba`, `auditoria` (20), `lote`, `esperas`, `quejas`, `fotos-lista` y
 ## 2026-11-30 (noche) — Rey del Norte y precios
 - Nombre, eslogan ("Si no lo tiene el Rey, no existe"), logo nuevo (`logo-rey.webp`, `logo-rey-sm.png`, `logo-rey-og.jpg`, íconos).
 - Precio sugerido = % del precio nuevo de agencia (base 40%, se cambia en Menú → Precios). Antes: sugerido viejo +50%, con 499 piezas más caras que nuevas.
+
+## 2026-11-30 (noche 2) — Precios en la tienda y edición del dueño
+- Tienda: precio de ML menos su comisión (53 piezas, precios leídos de la cuenta de ML el 30-nov), o el precio guardado por el dueño; las demás "Precio a consultar" + botón "Pregunta el precio por WhatsApp". Ya no se muestran sugeridos.
+- El dueño (correo principal o rol dueño) edita el precio desde la ficha de la tienda; se guarda en `precios/` o `config/negocio.mlp` y se actualiza `publico/inventario` al momento. Prueba `precios-tienda`.
+- Corregido: buscar por número de parte en la tienda tronaba con piezas que tienen 2 números por versión (`y` con lista).
