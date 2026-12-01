@@ -46,7 +46,7 @@ const Quejas=(()=>{
      <label class="qz-f">Tu WhatsApp <span class="qz-hint">(opcional)</span><input id="qz-w" inputmode="tel" maxlength="20" autocomplete="tel" value="${h(q.tel||LSg('w',''))}" placeholder="10 números"></label></div>
      <p class="qz-hint">Si nos dejas tu WhatsApp te contestamos cuando lo revisemos. Junto con tu mensaje se manda en qué parte de la página estabas y qué teléfono o navegador usas, para encontrar la falla más rápido.</p>
      <button class="qz-go" data-qzgo>Enviar</button><div class="qz-st" id="qz-st" aria-live="polite"></div>
-     ${wa?`<a class="qz-alt" target="_blank" rel="noopener" href="https://wa.me/52${wa.slice(-10)}?text=${encodeURIComponent('Hola, les escribo de la página de Yonke Chihuahua.')}">¿Es urgente? Escríbenos por WhatsApp</a>`:''}</div>`;
+     ${wa?`<a class="qz-alt" target="_blank" rel="noopener" href="https://wa.me/52${wa.slice(-10)}?text=${encodeURIComponent('Hola, les escribo de la página de Rey del Norte Autopartes.')}">¿Es urgente? Escríbenos por WhatsApp</a>`:''}</div>`;
     box.addEventListener('click',e=>{if(e.target===box){cerrar();return}const t=e.target.closest('button');if(!t)return;
       if('qzx' in t.dataset){cerrar();return}
       if(t.dataset.qzt){tipo=t.dataset.qzt;box.querySelectorAll('[data-qzt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qzt===tipo));return}
