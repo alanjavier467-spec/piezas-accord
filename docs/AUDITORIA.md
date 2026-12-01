@@ -82,3 +82,4 @@ Pruebas `prueba`, `auditoria` (20), `lote`, `esperas`, `quejas`, `fotos-lista` y
 - Verificado en vivo: 148 fotos en `fotos/`, 148 en `indice/fotos`, 148 con `fotosfull` (1100 px). No se pierde ninguna (el arreglo del 25-nov funciona).
 - Tienda: si la pieza tiene fotos reales, solo se enseñan esas (ya no el dibujo primero). 7 piezas sin dibujo de Honda ya no salen con imagen rota (📦).
 - Portada y descripciones: Accord 2018–2022.
+- Corregido: la ficha nunca cargaba la foto grande (`fotosfull`): comparaba vistas por objeto y la miniatura tapaba a la grande. Prueba `foto-grande`.
