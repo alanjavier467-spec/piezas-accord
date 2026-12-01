@@ -77,3 +77,8 @@ Pruebas `prueba`, `auditoria` (20), `lote`, `esperas`, `quejas`, `fotos-lista` y
 - Tienda: precio de ML menos su comisión (53 piezas, precios leídos de la cuenta de ML el 30-nov), o el precio guardado por el dueño; las demás "Precio a consultar" + botón "Pregunta el precio por WhatsApp". Ya no se muestran sugeridos.
 - El dueño (correo principal o rol dueño) edita el precio desde la ficha de la tienda; se guarda en `precios/` o `config/negocio.mlp` y se actualiza `publico/inventario` al momento. Prueba `precios-tienda`.
 - Corregido: buscar por número de parte en la tienda tronaba con piezas que tienen 2 números por versión (`y` con lista).
+
+## 2026-11-30 (noche 3) — Fotos y portada
+- Verificado en vivo: 148 fotos en `fotos/`, 148 en `indice/fotos`, 148 con `fotosfull` (1100 px). No se pierde ninguna (el arreglo del 25-nov funciona).
+- Tienda: si la pieza tiene fotos reales, solo se enseñan esas (ya no el dibujo primero). 7 piezas sin dibujo de Honda ya no salen con imagen rota (📦).
+- Portada y descripciones: Accord 2018–2022.

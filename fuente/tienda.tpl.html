@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rey del Norte Autopartes | Piezas originales Honda en Chihuahua</title>
-<meta name="description" content="Piezas originales usadas de Honda Accord Sport 2018–2020 en Chihuahua. Busca por nombre o número de parte y pide tu cotización por WhatsApp.">
+<meta name="description" content="Piezas originales usadas de Honda Accord 2018–2022 en Chihuahua. Busca por nombre o número de parte y pide tu cotización por WhatsApp.">
 <meta property="og:title" content="Rey del Norte Autopartes · Especialistas en Honda">
-<meta property="og:description" content="Piezas originales de Honda Accord 2018–2020. Busca, cotiza y pide por WhatsApp.">
+<meta property="og:description" content="Piezas originales de Honda Accord 2018–2022. Busca, cotiza y pide por WhatsApp.">
 <meta property="og:image" content="https://alanjavier467-spec.github.io/piezas-accord/logo-rey-og.jpg">
 <meta property="og:url" content="https://alanjavier467-spec.github.io/piezas-accord/tienda.html">
 <meta property="og:type" content="website">
@@ -291,7 +291,7 @@ let Q=LSg('cotizacion',[]);// [{k,qty}]
 const bundles={};const bundle=i=>bundles[i]||(bundles[i]=fetch('p/'+i+'.json').then(r=>r.json()).catch(()=>({})));
 const thumbs={};const thumb=id=>thumbs[id]||(thumbs[id]=getDoc(doc(fs,'fotos',id)).then(d=>d.exists()?d.data().thumb:null).catch(()=>null));
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const im=e.target;io.unobserve(im);
-  const cat=()=>{if(im.dataset.s)bundle(+im.dataset.s).then(b=>{if(b[im.dataset.k])im.src=b[im.dataset.k]})};
+  const cat=()=>{if(im.dataset.s)bundle(+im.dataset.s).then(b=>{if(b[im.dataset.k])im.src=b[im.dataset.k];else if(im.isConnected)im.outerHTML='<span class="box">📦</span>'})};
   if(im.dataset.f)thumb(im.dataset.f).then(u=>{if(u){im.src=u}else cat()});else cat()}),{rootMargin:'400px'});
 const hook=root=>root.querySelectorAll('img[data-k],img[data-f]').forEach(i=>io.observe(i));
 const waNum=()=>{let w=String(INV.wa||'').replace(/\D/g,'');if(!w||w==='6142637975')w='6142737975';return w.length===10?'52'+w:w};
@@ -305,7 +305,8 @@ const fitsVer=(it,v)=>!v||it.x||!(it.y&&it.y[v]==='');
 const imgTag=(it,big)=>it.f?`<img data-f="${esc(it.f)}" ${it.s!=null?`data-s="${it.s}" data-k="${esc((it.ipn||it.pn)+'|'+it.ref)}"`:''} alt="${esc(it.es)}">`:it.s!=null?`<img data-s="${it.s}" data-k="${esc((it.ipn||it.pn)+'|'+it.ref)}" alt="${esc(it.es)}">`:'<span style="font-size:40px">📦</span>';
 const byK=k=>ALL.find(i=>i.k===k)||VAR.find(i=>i.k===k);
 // vistas de imagen de cada pieza: dibujo de Honda + fotos reales
-const viewsOf=it=>{const v=[];if(it.s!=null)v.push({t:'cat'});(it.fids||[]).forEach(id=>v.push({t:'real',id}));return v};
+// si la pieza tiene fotos reales se enseñan solo ellas; el dibujo de Honda queda solo para las que no tienen foto
+const viewsOf=it=>{const v=(it.fids||[]).map(id=>({t:'real',id}));if(!v.length&&it.s!=null)v.push({t:'cat'});return v};
 const CARDV={};
 const imgOne=(it,vw,cls)=>!vw?'<span class="box">📦</span>':vw.t==='cat'?`<img data-s="${it.s}" data-k="${esc((it.ipn||it.pn)+'|'+it.ref)}" alt="${esc(it.es)}">`:`<img class="real" data-f="${esc(vw.id)}" alt="${esc(it.es)}">`;
 const phHTML=it=>{const V=viewsOf(it);const i=Math.min(CARDV[it.k]||0,Math.max(0,V.length-1));const nx=V[(i+1)%V.length];
@@ -409,7 +410,7 @@ function vInicio(){const nAv=ALL.filter(i=>i.av).length;const arr=sortArr(filter
   const secs=SECS.filter(s=>!st.cat||s.cat===st.cat);
   view.innerHTML=`${promoBar()}<section class="hero"><div><div class="kicker">Originales. Con historia. Listas para seguir.</div><h1>Tu Accord todavía tiene mucho camino.</h1>
     <p>Encuentra la pieza que buscas por nombre o número.</p><p>Te ayudamos con la versión correcta.</p>
-    <div class="cta"><a class="btn lime" href="#catalogo" data-go="cat">Explorar catálogo ↓</a><small>Accord Sport · 2018 — 2020</small></div></div>
+    <div class="cta"><a class="btn lime" href="#catalogo" data-go="cat">Explorar catálogo ↓</a><small>Accord · 2018 — 2022</small></div></div>
     <div class="art"><img src="logo-rey.webp" alt="Rey del Norte Autopartes"><span>Si no lo tiene el Rey, no existe.</span></div></section>
    ${donors().length||feat.length?`<div class="duo">
     ${donors().length?carouselHTML('cdon','De aquí salen tus piezas','Nuestros Accord donadores',donors().map(donorCard)):''}
