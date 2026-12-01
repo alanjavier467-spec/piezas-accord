@@ -400,12 +400,12 @@ const bundles={};const bundle=i=>bundles[i]||(bundles[i]=fetch('p/'+i+'.json').t
 const thumbs={};const thumb=id=>thumbs[id]||(thumbs[id]=getDoc(doc(fs,'fotos',id)).then(d=>d.exists()?d.data().thumb:null).catch(()=>null));
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const im=e.target;io.unobserve(im);
   const cat=()=>{if(im.dataset.s)bundle(+im.dataset.s).then(b=>{if(b[im.dataset.k])im.src=b[im.dataset.k];else if(im.isConnected)im.outerHTML='<span class="box">📦</span>'})};
-  if(im.dataset.f)thumb(im.dataset.f).then(u=>{if(u){im.src=u}else cat()});else cat()}),{rootMargin:'400px'});
+  if(im.dataset.f)thumb(im.dataset.f).then(u=>{if(im.dataset.full)return;if(u){im.src=u}else cat()});else cat()}),{rootMargin:'400px'});
 const hook=root=>root.querySelectorAll('img[data-k],img[data-f]').forEach(i=>io.observe(i));
 const waNum=()=>{let w=String(INV.wa||'').replace(/\D/g,'');if(!w||w==='6142637975')w='6142737975';return w.length===10?'52'+w:w};
 const waLink=t=>'https://wa.me/'+waNum()+'?text='+encodeURIComponent(t);
 // botón 💬 de quejas y sugerencias (abajo a la izquierda); en el teléfono se sube para no tapar las pestañas
-Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261130-2237',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
+Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261130-2306',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
   quien:()=>CLI?{rol:'cliente',nombre:CLI.name||'',tel:CLI.tel||'',uid:CLI.uid}:ME?{rol:STAFF?'vendedor':'visitante',uid:ME.uid}:{rol:'visitante'}});
 {const mq=matchMedia('(max-width:900px)');const f=()=>Quejas.pinta({up:mq.matches});f();mq.addEventListener&&mq.addEventListener('change',f)}
 const numFor=(it,v)=>{if(it.x)return it.pn;if(v&&it.y&&it.y[v])return it.y[v];return it.pn};
@@ -715,7 +715,7 @@ async function avisar(k){const it=byK(k);if(!it)return;const st2=$('#av-st');con
   catch(e){st2.style.color='#b42318';st2.textContent='No se pudo guardar. Revisa tu señal o pregúntanos por WhatsApp.'}}
 async function showGal(){if(!GAL)return;const {it}=GAL;const V=viewsOf(it);if(!V.length){$('#bigph').innerHTML='<span style="font-size:60px">📦</span>';return}GAL.i=((GAL.i%V.length)+V.length)%V.length;const v=V[GAL.i];
   const box=$('#bigph');box.innerHTML=imgOne(it,v);hook(box);document.querySelectorAll('[data-galj]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.galj===GAL.i));
-  if(v.t==='real'){try{const u=fullc[v.id]||(fullc[v.id]=(await getDoc(doc(fs,'fotosfull',v.id))).data()?.img);const im=box.querySelector('img');if(u&&im&&GAL&&viewsOf(GAL.it)[GAL.i]===v)im.src=u}catch(e){}}}
+  if(v.t==='real'){try{const u=fullc[v.id]||(fullc[v.id]=(await getDoc(doc(fs,'fotosfull',v.id))).data()?.img);const im=box.querySelector('img');if(u&&im&&GAL&&(viewsOf(GAL.it)[GAL.i]||{}).id===v.id){im.dataset.full='1';im.src=u}}catch(e){}}}
 function closeDet(){modal.hidden=true;document.body.style.overflow=''}
 // ---- eventos ----
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-swap],[data-det],[data-go],[data-acct]');if(!t)return;const d=t.dataset;if(d.star){RSTAR=+d.star;document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=RSTAR));return}if('rsend' in d){sendResena();return}if(d.avisa){avisar(d.avisa);return}if(d.ownsave){ownSave(d.ownsave);return}
@@ -752,7 +752,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('popstate',e=>{if(!modal.hidden&&!(history.state&&history.state.det))closeDet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)history.back()});
 // ---- si el navegador guardó una versión vieja de la página, se actualiza sola ----
-const TV='20261130-2237';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
+const TV='20261130-2306';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
 // ---- carga ----
 // arma el catálogo a partir del documento público (se vuelve a llamar si el documento cambia)
 function applyInv(snap,dj){const SNAP=!!(snap&&snap.exists());INV=Object.assign({wa:'6142737975',items:[],xs:[]},SNAP?snap.data():{});
