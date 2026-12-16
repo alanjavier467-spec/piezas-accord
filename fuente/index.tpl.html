@@ -412,9 +412,14 @@ function calc(){const sub=CART.reduce((a,l)=>a+l.qty*(+l.price||0),0);let desc=0
   let capped=false;if(!OWN&&desc>sub*EMP_MAX_DISC/100+0.001){desc=Math.floor(sub*EMP_MAX_DISC)/100;capped=true}
   return {sub,desc,total:Math.round((sub-desc)*100)/100,capped}}
 const sumHTML=t=>`<span>Subtotal</span><span>${money(t.sub)}</span>${t.desc?`<span>Descuento</span><span class="neg">−${money(t.desc)}</span>`:''}<span><b>Total</b></span><span class="tot">${money(t.total)}</span>${t.capped?`<span class="note" style="grid-column:1/-1">Como vendedor puedes descontar hasta ${EMP_MAX_DISC}%.</span>`:''}`;
+// En el carrito: foto chica y nombre; al tocarlo abre la ficha de la pieza y "Regresar" vuelve al carrito
+function tlineInfo(l){const txt=`<span class="tx"><b>${esc(l.es)}</b><span class="hint"><span class="pn">${esc(l.pn||(l.xid?'Pieza agregada':'Concepto libre'))}</span>${l.car?' · de '+esc(carCode(l.car)):''}</span>`;
+  const p=l.pn&&BYPN[l.pn];if(p)return `<button class="tinfo" data-open="${p.i}" aria-label="Ver pieza"><span class="ph">${phTag(p)}</span>${txt}<span class="ver">Ver pieza ›</span></span></button>`;
+  const x=l.xid&&xById(l.xid);if(x){const r=xRoot(x);const f=FOTOS['X:'+r.id]||[];return `<button class="tinfo" data-openx="${esc(l.xid)}" aria-label="Ver pieza"><span class="ph">${f.length?thumbImg(f[0].id,'Foto'):'📦'}</span>${txt}<span class="ver">Ver pieza ›</span></span></button>`}
+  return `<div class="tinfo"><span class="ph">📝</span>${txt}</span></div>`}
 function vCarrito(){const t=calc();const pcts=OWN?[0,2,5,10,15,20,25,30]:[0,2,5,10];
   view.innerHTML=`<h2 class="title">Carrito</h2>
-  ${CART.length?`<div class="ticket">${CART.map((l,i)=>`<div class="tline"><div style="min-width:0"><b>${esc(l.es)}</b><br><span class="hint"><span class="pn">${esc(l.pn||(l.xid?'Pieza agregada':'Concepto libre'))}</span>${l.car?' · de '+esc(carCode(l.car)):''}</span></div>
+  ${CART.length?`<div class="ticket">${CART.map((l,i)=>`<div class="tline">${tlineInfo(l)}
      <div style="text-align:right"><span class="price">${money(l.qty*(+l.price||0))}</span></div>
      <div class="ctl" style="grid-column:1/-1"><button data-q="${i}" data-d="-1" aria-label="Menos">−</button><b>${l.qty}</b><button data-q="${i}" data-d="1" aria-label="Más">+</button>
      <span class="hint">×</span>${OWN||(l.lista===undefined&&!l.pn&&!l.xid)||l.lista===''?`<input type="number" inputmode="decimal" min="0" value="${esc(l.price)}" data-lp="${i}" aria-label="Precio unitario">`:`<b>${money(l.price)}</b>`}<button data-rm="${i}" aria-label="Quitar">🗑</button></div></div>`).join('')}

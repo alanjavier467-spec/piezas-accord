@@ -176,6 +176,13 @@ nav.tabs button{position:relative}
 .kpi-big span{font-size:16px}
 .kpis+.kpi-big+.sec-h{margin-top:22px}
 .btn.delcat{background:var(--danger);color:#fff;width:100%}
+.tinfo{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
+div.tinfo{cursor:default}
+.tinfo .ph{width:56px;height:56px;border-radius:6px;background:#fff;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);font-size:24px}
+.tinfo .ph img{max-width:100%;max-height:100%;object-fit:contain}
+.tinfo .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tinfo .ver{font-size:13px;color:var(--ok);font-weight:600}
+:root[data-theme="dark"] .tinfo .ver{color:var(--tag)}
 
 .login{min-height:100%;display:grid;place-items:center;padding-block:40px}
 .login .card{width:100%;max-width:420px;display:grid;gap:12px}
@@ -436,7 +443,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261130-2306';
+const VERSION='20261215-2239';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -755,9 +762,14 @@ function calc(){const sub=CART.reduce((a,l)=>a+l.qty*(+l.price||0),0);let desc=0
   let capped=false;if(!OWN&&desc>sub*EMP_MAX_DISC/100+0.001){desc=Math.floor(sub*EMP_MAX_DISC)/100;capped=true}
   return {sub,desc,total:Math.round((sub-desc)*100)/100,capped}}
 const sumHTML=t=>`<span>Subtotal</span><span>${money(t.sub)}</span>${t.desc?`<span>Descuento</span><span class="neg">−${money(t.desc)}</span>`:''}<span><b>Total</b></span><span class="tot">${money(t.total)}</span>${t.capped?`<span class="note" style="grid-column:1/-1">Como vendedor puedes descontar hasta ${EMP_MAX_DISC}%.</span>`:''}`;
+// En el carrito: foto chica y nombre; al tocarlo abre la ficha de la pieza y "Regresar" vuelve al carrito
+function tlineInfo(l){const txt=`<span class="tx"><b>${esc(l.es)}</b><span class="hint"><span class="pn">${esc(l.pn||(l.xid?'Pieza agregada':'Concepto libre'))}</span>${l.car?' · de '+esc(carCode(l.car)):''}</span>`;
+  const p=l.pn&&BYPN[l.pn];if(p)return `<button class="tinfo" data-open="${p.i}" aria-label="Ver pieza"><span class="ph">${phTag(p)}</span>${txt}<span class="ver">Ver pieza ›</span></span></button>`;
+  const x=l.xid&&xById(l.xid);if(x){const r=xRoot(x);const f=FOTOS['X:'+r.id]||[];return `<button class="tinfo" data-openx="${esc(l.xid)}" aria-label="Ver pieza"><span class="ph">${f.length?thumbImg(f[0].id,'Foto'):'📦'}</span>${txt}<span class="ver">Ver pieza ›</span></span></button>`}
+  return `<div class="tinfo"><span class="ph">📝</span>${txt}</span></div>`}
 function vCarrito(){const t=calc();const pcts=OWN?[0,2,5,10,15,20,25,30]:[0,2,5,10];
   view.innerHTML=`<h2 class="title">Carrito</h2>
-  ${CART.length?`<div class="ticket">${CART.map((l,i)=>`<div class="tline"><div style="min-width:0"><b>${esc(l.es)}</b><br><span class="hint"><span class="pn">${esc(l.pn||(l.xid?'Pieza agregada':'Concepto libre'))}</span>${l.car?' · de '+esc(carCode(l.car)):''}</span></div>
+  ${CART.length?`<div class="ticket">${CART.map((l,i)=>`<div class="tline">${tlineInfo(l)}
      <div style="text-align:right"><span class="price">${money(l.qty*(+l.price||0))}</span></div>
      <div class="ctl" style="grid-column:1/-1"><button data-q="${i}" data-d="-1" aria-label="Menos">−</button><b>${l.qty}</b><button data-q="${i}" data-d="1" aria-label="Más">+</button>
      <span class="hint">×</span>${OWN||(l.lista===undefined&&!l.pn&&!l.xid)||l.lista===''?`<input type="number" inputmode="decimal" min="0" value="${esc(l.price)}" data-lp="${i}" aria-label="Precio unitario">`:`<b>${money(l.price)}</b>`}<button data-rm="${i}" aria-label="Quitar">🗑</button></div></div>`).join('')}
@@ -985,7 +997,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261130-2306</p></div>`;
+   <p class="note">Versión 20261215-2239</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
