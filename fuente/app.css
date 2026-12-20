@@ -172,3 +172,15 @@ div.tinfo{cursor:default}
 .vendtk{display:flex;flex-direction:column;gap:2px;width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--tag);border-radius:8px;background:var(--sunk);color:var(--ink);text-align:left;font:inherit;font-size:14px;cursor:pointer}
 .vendtk small{color:var(--muted);font-size:12.5px}
 .vendrow{grid-column:1/-1;margin-top:-4px}
+
+/* clientes */
+.av{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;flex:none;color:#fff;line-height:1}
+.item.clrow{grid-template-columns:auto 1fr auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-weight:600;font-size:14px;color:var(--ink)}
+.chips button[aria-pressed="true"]{background:var(--tag);border-color:var(--tag);color:var(--tag-ink)}
+.avgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.avgrid button{border:1px solid var(--line);background:var(--surface);border-radius:8px;height:38px;font-size:20px}
+.tline .ctl .lcli{margin-left:auto;font-size:13px;min-width:0;padding:0 10px;border-radius:999px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted,#666)}
+.tline .ctl .lcli.on{background:var(--tag);border-color:var(--tag);color:var(--tag-ink)}
+.tline .ctl .lcli.pick{outline:2px dashed var(--tag);outline-offset:2px}

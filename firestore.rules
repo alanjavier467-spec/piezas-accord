@@ -86,6 +86,10 @@ service cloud.firestore {
         || (signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','tel']));
       allow delete: if isOwner();
     }
+    // clientes que crea el dueño (con notas privadas): solo el dueño
+    match /fichas/{id} {
+      allow read, write: if isOwner();
+    }
     match /solicitudes/{id} {
       allow create: if signed() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid','user','name','tel','pay','coment','total','date','items'])
