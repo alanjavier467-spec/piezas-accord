@@ -143,6 +143,9 @@ nav.tabs button{position:relative}
 .walk .t{min-width:0;display:grid;gap:6px}
 .ticket{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;font-variant-numeric:tabular-nums}
 .tline{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.tline.dragok{grid-template-columns:auto 1fr auto}
+.tline .grip{grid-row:1;align-self:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:22px;line-height:1;padding:8px 6px;margin-left:-4px;color:var(--muted,#888)}
+.tline.dragging{position:relative;z-index:5;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:8px}
 .tline .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tline .ctl input{width:90px;border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--surface);color:var(--ink);font-size:15px}
 .tline .ctl button{border:1px solid var(--line);background:var(--sunk);border-radius:6px;min-width:34px;height:34px;font-size:17px}

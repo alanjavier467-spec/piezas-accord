@@ -419,7 +419,7 @@ function tlineInfo(l){const txt=`<span class="tx"><b>${esc(l.es)}</b><span class
   return `<div class="tinfo"><span class="ph">📝</span>${txt}</span></div>`}
 function vCarrito(){const t=calc();const pcts=OWN?[0,2,5,10,15,20,25,30]:[0,2,5,10];
   view.innerHTML=`<h2 class="title">Carrito</h2>
-  ${CART.length?`<div class="ticket">${CART.map((l,i)=>`<div class="tline">${tlineInfo(l)}
+  ${CART.length?`<div class="ticket">${OWN&&CART.length>1?'<p class="hint" style="margin:0 0 4px">Arrastra ⠿ para acomodar el orden.</p>':''}${CART.map((l,i)=>`<div class="tline${OWN&&CART.length>1?' dragok':''}" data-li="${i}">${OWN&&CART.length>1?'<span class="grip" aria-label="Arrastrar para mover" title="Arrastrar para mover">⠿</span>':''}${tlineInfo(l)}
      <div style="text-align:right"><span class="price">${money(l.qty*(+l.price||0))}</span></div>
      <div class="ctl" style="grid-column:1/-1"><button data-q="${i}" data-d="-1" aria-label="Menos">−</button><b>${l.qty}</b><button data-q="${i}" data-d="1" aria-label="Más">+</button>
      <span class="hint">×</span>${OWN||(l.lista===undefined&&!l.pn&&!l.xid)||l.lista===''?`<input type="number" inputmode="decimal" min="0" value="${esc(l.price)}" data-lp="${i}" aria-label="Precio unitario">`:`<b>${money(l.price)}</b>`}<button data-rm="${i}" aria-label="Quitar">🗑</button></div></div>`).join('')}
@@ -1124,6 +1124,20 @@ async function prefetchAll(){if(!('caches' in window))return;const urls=['data.j
 // ---- eventos ----
 let qt;
 qIn.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=qIn.value;st.limit=40;qx.hidden=!qIn.value;if(st.tab!=='buscar')st.tab='buscar';if(!sheet.hidden)closeSheet();render();window.scrollTo(0,0)},120)});
+// Carrito (dueño): arrastrar el ⠿ para cambiar el orden de las líneas
+let DRAG=null;
+document.addEventListener('pointerdown',e=>{const g=e.target.closest('.tline .grip');if(!g||!OWN)return;const row=g.closest('.tline'),box=row.parentNode;e.preventDefault();
+  DRAG={row,box,y0:e.clientY,id:e.pointerId};row.classList.add('dragging');try{g.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!DRAG||e.pointerId!==DRAG.id)return;e.preventDefault();const {row,box}=DRAG;
+  row.style.transform='translateY('+(e.clientY-DRAG.y0)+'px)';
+  const rows=[...box.querySelectorAll('.tline')].filter(r=>r!==row);
+  const prev=row.previousElementSibling,next=row.nextElementSibling;
+  if(next&&next.classList.contains('tline')){const r=next.getBoundingClientRect();if(e.clientY>r.top+r.height/2){const top=row.getBoundingClientRect().top;box.insertBefore(next,row);DRAG.y0+=row.getBoundingClientRect().top-top;row.style.transform='translateY('+(e.clientY-DRAG.y0)+'px)';return}}
+  if(prev&&prev.classList.contains('tline')){const r=prev.getBoundingClientRect();if(e.clientY<r.top+r.height/2){const top=row.getBoundingClientRect().top;box.insertBefore(row,prev);DRAG.y0+=row.getBoundingClientRect().top-top;row.style.transform='translateY('+(e.clientY-DRAG.y0)+'px)'}}
+},{passive:false});
+function dragEnd(e){if(!DRAG||(e&&e.pointerId!==DRAG.id))return;const {row,box}=DRAG;DRAG=null;row.classList.remove('dragging');row.style.transform='';
+  const ord=[...box.querySelectorAll('.tline')].map(r=>+r.dataset.li);if(ord.some((v,i)=>v!==i)){CART=ord.map(i=>CART[i]);saveCart();render()}}
+document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 qx.addEventListener('click',()=>{qIn.value='';st.q='';qx.hidden=true;render();qIn.focus()});
 $('#menu-btn').addEventListener('click',openMenu);
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='corte-fondo'||t.id==='corte-contado'){corteRes();return}
