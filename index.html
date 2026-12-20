@@ -461,7 +461,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261219-1919';
+const VERSION='20261219-1942';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -1015,7 +1015,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261219-1919</p></div>`;
+   <p class="note">Versión 20261219-1942</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
@@ -1440,6 +1440,36 @@ function intakeNew(v){const r=doc(collection(fs,'extras'));let price=+v.price||0
 // ---- ticket ----
 // ticket con varios clientes: las piezas agrupadas por cliente con su subtotal
 function tkGrupos(s){if(!s.grupos||!s.grupos.length)return [{n:null,items:s.items||[]}];return s.grupos.map(g=>Object.assign({},g,{items:(s.items||[]).filter(it=>it.cliN===g.n)}))}
+// ---- ticket como imagen para la impresora térmica RONGTA (etiqueta 100×163 mm, 203 ppp) ----
+// Se dibuja en blanco y negro puro; la letra se achica sola hasta que todo quepa en una etiqueta (si no cabe ni con letra chica, salen 2 o más).
+const RT={w:800,h:1304,m:30};
+function tkRows(s){const fol=s.folio||s.id.slice(-6).toUpperCase();const R=[];
+  R.push({t:'c',x:NEG.nombre||'Rey del Norte Autopartes',k:1.5,b:1});if(NEG.tel)R.push({t:'c',x:'Tel. '+NEG.tel});if(NEG.dir)R.push({t:'c',x:NEG.dir,k:.85});R.push({t:'hr'});
+  R.push({t:'lr',l:'Ticket',r:'#'+fol},{t:'lr',l:'Fecha',r:new Date(s.date).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})});if(s.cliente)R.push({t:'lr',l:'Cliente: '+s.cliente,r:''});R.push({t:'hr'});
+  tkGrupos(s).forEach(g=>{if(g.n!=null)R.push({t:'c',x:'— '+g.n+' —',b:1});
+    g.items.forEach(it=>{R.push({t:'lr',l:it.qty+'× '+it.es,r:money(it.qty*it.price)});if(it.pn)R.push({t:'lr',l:it.pn,r:'',k:.78})});
+    if(g.n!=null){R.push({t:'lr',l:'Subtotal '+g.n,r:money(g.total),b:1});if(g.puntos)R.push({t:'lr',l:'Puntos',r:'+'+g.puntos,k:.8});R.push({t:'sp'})}});
+  R.push({t:'hr'});if(s.desc)R.push({t:'lr',l:'Subtotal',r:money(s.sub)},{t:'lr',l:'Descuento',r:'−'+money(s.desc)});
+  R.push({t:'lr',l:'TOTAL',r:money(s.total),k:1.45,b:1});if(s.pago)R.push({t:'lr',l:'Pago',r:s.pago});if(s.puntos&&!s.grupos)R.push({t:'lr',l:'Puntos ganados',r:'+'+s.puntos});
+  if(s.byName)R.push({t:'c',x:'Atendió: '+s.byName,k:.85});if(NEG.pie){R.push({t:'hr'});R.push({t:'c',x:NEG.pie,k:.85})}return R}
+function tkLayout(ctx,R,f){const W=RT.w-RT.m*2;const font=(k,b)=>`${b?'700':'500'} ${Math.round(f*(k||1))}px Arial, Helvetica, sans-serif`;
+  const wrap=(txt,max)=>{const out=[];String(txt).split(/\s+/).forEach(w=>{const cur=out.length?out[out.length-1]:null;if(cur!=null&&ctx.measureText(cur+' '+w).width<=max)out[out.length-1]=cur+' '+w;else if(ctx.measureText(w).width>max){let p='';for(const ch of w){if(ctx.measureText(p+ch).width>max){out.push(p);p=ch}else p+=ch}out.push(p)}else out.push(w)});return out.length?out:['']};
+  return R.map(r=>{const k=r.k||1,lh=Math.round(f*k*1.22);if(r.t==='hr')return Object.assign({h:Math.round(f*.9)},r);if(r.t==='sp')return Object.assign({h:Math.round(f*.45)},r);
+    ctx.font=font(k,r.b);if(r.t==='c'){const L=wrap(r.x,W);return Object.assign({h:L.length*lh,L,lh,fo:font(k,r.b)},r)}
+    const rw=r.r?ctx.measureText(r.r).width+f*.6:0;const L=wrap(r.l,W-rw);return Object.assign({h:L.length*lh,L,lh,fo:font(k,r.b)},r)})}
+function tkCanvases(s){const R=tkRows(s);const c0=document.createElement('canvas');const ctx0=c0.getContext('2d');const H=RT.h-RT.m*2;
+  let f=34,rows;for(;f>=20;f--){rows=tkLayout(ctx0,R,f);if(rows.reduce((a,r)=>a+r.h,0)<=H)break}if(f<20){f=20;rows=tkLayout(ctx0,R,f)}
+  const pages=[[]];let y=0;rows.forEach(r=>{if(y+r.h>H&&pages[pages.length-1].length){pages.push([]);y=0}pages[pages.length-1].push(r);y+=r.h});
+  return pages.map((pg,pi)=>{const c=document.createElement('canvas');c.width=RT.w;c.height=RT.h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
+    let yy=RT.m;const W=RT.w-RT.m*2;pg.forEach(r=>{if(r.t==='hr'){x.lineWidth=3;x.setLineDash([12,8]);x.beginPath();x.moveTo(RT.m,yy+r.h/2);x.lineTo(RT.m+W,yy+r.h/2);x.stroke();x.setLineDash([])}
+      else if(r.L){x.font=r.fo;r.L.forEach((ln,i)=>{if(r.t==='c'){x.textAlign='center';x.fillText(ln,RT.w/2,yy+i*r.lh)}else{x.textAlign='left';x.fillText(ln,RT.m,yy+i*r.lh)}});if(r.t==='lr'&&r.r){x.textAlign='right';x.fillText(r.r,RT.m+W,yy)}}
+      yy+=r.h});
+    if(pages.length>1){x.font='700 20px Arial';x.textAlign='right';x.fillText((pi+1)+'/'+pages.length,RT.m+W,RT.h-26)}return c})}
+const dataBlob=u=>{const [h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5,h.indexOf(';'))})};
+function tkRongta(s){const fol=s.folio||s.id.slice(-6).toUpperCase();const cs=tkCanvases(s);
+  const files=cs.map((c,i)=>new File([dataBlob(c.toDataURL('image/png'))],'ticket-'+fol+(cs.length>1?'-'+(i+1):'')+'.png',{type:'image/png'}));
+  if(navigator.canShare&&navigator.canShare({files})){navigator.share({files,title:'Ticket #'+fol}).catch(()=>{});return}
+  files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),800)});toast('Se guardó la imagen del ticket. Ábrela en RONGTA → Imprimir imágenes')}
 function ticketText(s){const L=[];if(NEG.nombre)L.push('*'+NEG.nombre+'*');if(NEG.tel)L.push('Tel. '+NEG.tel);if(NEG.dir)L.push(NEG.dir);
   L.push('Ticket #'+(s.folio||s.id.slice(-6).toUpperCase()),new Date(s.date).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}));if(s.cliente)L.push('Cliente: '+s.cliente);L.push('------------------------');
   tkGrupos(s).forEach(g=>{if(g.n!=null)L.push('','*'+g.n+'*');g.items.forEach(it=>{L.push(it.qty+'x '+it.es+'  '+money(it.qty*it.price));if(it.pn)L.push('   '+it.pn)});if(g.n!=null)L.push('Subtotal '+g.n+': '+money(g.total)+(g.puntos?' (+'+g.puntos+' pts)':''))});L.push('------------------------');
@@ -1458,7 +1488,7 @@ function openTicket(s,back){TKBACK=back||null;openIdx=null;openX=null;SHEET='tic
    <div class="l big"><span>TOTAL</span><span>${money(s.total)}</span></div>${s.pago?`<div class="l"><span>Pago</span><span>${esc(s.pago)}</span></div>`:''}${s.puntos?`<div class="l"><span>⭐ Puntos ganados</span><span>+${s.puntos}</span></div>`:''}${s.byName?`<div class="c"><small>Atendió: ${esc(s.byName)}</small></div>`:''}${NEG.pie?`<hr><div class="c"><small>${esc(NEG.pie)}</small></div>`:''}</div>
    <div class="acts2"><a class="btn alt" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${ph.length===10?'52'+ph:ph.length>10?ph:''}?text=${encodeURIComponent(ticketText(s))}">WhatsApp</a>
    <a class="btn ghost" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${ph.length===10?'52'+ph:ph.length>10?ph:''}?text=${encodeURIComponent('¡Gracias por tu compra'+(s.cliente?', '+s.cliente:'')+'! ¿Nos ayudas con tu opinión? Toma 20 segundos: '+pubURL()+'#resena='+s.id)}">⭐ Pedir reseña</a>
-    <button class="btn ghost" data-tkshare="${esc(s.id)}">Compartir</button><button class="btn ghost" data-tkcopy="${esc(s.id)}">Copiar texto</button><button class="btn ghost" data-tkprint>Imprimir</button></div>
+    <button class="btn ghost" data-tkshare="${esc(s.id)}">Compartir</button><button class="btn ghost" data-tkcopy="${esc(s.id)}">Copiar texto</button><button class="btn ghost" data-tkprint>Imprimir</button><button class="btn alt" data-tkrongta style="grid-column:1/-1">🖨 Imprimir en RONGTA (etiqueta 100×163)</button></div>
    ${NEG.nombre||!OWN?'':'<p class="note">Pon el nombre y teléfono de tu negocio en el menú ☰ → Datos del ticket.</p>'}</div>`;
   sheet._sale=s;showSheet();sheet.scrollTop=0;document.body.style.overflow='hidden'}
 // ---- respaldo ----
@@ -1670,6 +1700,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(d.tkcopy){navigator.clipboard&&navigator.clipboard.writeText(ticketText(sheet._sale)).then(()=>{t.textContent='Copiado'},()=>{});return}
   if(d.tkshare){const tx=ticketText(sheet._sale);if(navigator.share)navigator.share({text:tx}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(tx).then(()=>{t.textContent='Copiado'});return}
   if('tkprint' in d){window.print();return}
+  if('tkrongta' in d){if(sheet._sale)tkRongta(sheet._sale);return}
   if('pubqr' in d){openQR();return}
   if('qrsave' in d){qrSave(t);return}
   if('pubcopy' in d){navigator.clipboard&&navigator.clipboard.writeText(pubURL()).then(()=>{t.textContent='Copiada'});return}
