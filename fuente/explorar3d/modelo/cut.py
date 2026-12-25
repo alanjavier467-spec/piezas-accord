@@ -86,8 +86,38 @@ def split(V, UVv, F, f, mask):
         F = np.vstack([keep, np.array(new, int)])
     return V, UVv, F
 
+def contornos_vidrio():
+    """Saca de la pintura del escaneo el contorno de cada vidrio, ya suavizado, para cortar con línea limpia."""
+    C = V[F].mean(1); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12
+    cu = UV[F].mean(1); col = tex[np.clip(((1 - cu[:, 1]) * TH).astype(int), 0, TH - 1), np.clip((cu[:, 0] * TW).astype(int), 0, TW - 1)].astype(int)
+    dark = col.sum(1) / 3 < 95
+    S = 500.0
+    def blob(sel, a0, a1, lo, hi, eps=0.006, minarea=0.02):
+        w, h = int((hi[0] - lo[0]) * S), int((hi[1] - lo[1]) * S); img = np.zeros((h, w), np.uint8)
+        P = np.stack([(V[:, a0] - lo[0]) * S, (hi[1] - V[:, a1]) * S], 1)
+        for f in F[sel]: cv2.fillConvexPoly(img, P[f].astype(np.int32), 255)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)); img = cv2.morphologyEx(img, cv2.MORPH_CLOSE, k); img = cv2.morphologyEx(img, cv2.MORPH_OPEN, k)
+        img = cv2.GaussianBlur(img, (0, 0), 3); img = (img > 127).astype(np.uint8) * 255
+        cs, _ = cv2.findContours(img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); out = []
+        for c in cs:
+            if cv2.contourArea(c) / S / S < minarea: continue
+            c = cv2.approxPolyDP(c, eps * S, True)[:, 0, :].astype(float)
+            out.append([(lo[0] + x / S, hi[1] - y / S) for x, y in c])
+        return out
+    G = {}
+    for sgn, nm in ((1, 'izq'), (-1, 'der')):
+        sel = dark & (C[:, 1] > 0.955) & (C[:, 0] * sgn > 0.5) & (np.abs(n[:, 0]) > 0.35) & (C[:, 2] < 0.95) & (C[:, 2] > -1.85)
+        G['lado_' + nm] = blob(sel, 2, 1, (-2.0, 0.9), (1.1, 1.45))
+    sel = dark & (C[:, 1] > 0.93) & (C[:, 2] > 0.33) & (C[:, 2] < 1.14 - 0.27 * C[:, 0] ** 2) & (np.abs(C[:, 0]) < 0.78) & (n[:, 2] > 0.25)
+    G['parabrisas'] = blob(sel, 2, 0, (0.2, -0.9), (1.3, 0.9))
+    sel = dark & (C[:, 1] > 0.93) & (C[:, 2] < -0.98) & (C[:, 2] > -1.95) & (np.abs(C[:, 0]) < 0.66) & (n[:, 2] < -0.2) & (n[:, 1] > 0.2)
+    G['medallon'] = blob(sel, 2, 0, (-2.1, -0.8), (-0.9, 0.8))
+    print({k: [len(p) for p in v] for k, v in G.items()})
+    return G
+
 def main():
     global V, F, UV
+    G = contornos_vidrio()
     sideL = lambda X: X[:, 0] > 0.45
     sideR = lambda X: X[:, 0] < -0.45
     side = lambda X: np.abs(X[:, 0]) > 0.45
@@ -111,6 +141,11 @@ def main():
         cuts.append((lambda X, c=c: RT - np.hypot(X[:, 2] - c[0], X[:, 1] - c[1]), lambda X: np.abs(X[:, 0]) > 0.6))
         cuts.append((lambda X, c=c: RA - np.hypot(X[:, 2] - c[0], X[:, 1] - c[1]), lambda X: np.abs(X[:, 0]) > 0.6))
     cuts.append((lambda X: X[:, 2] - 1.82, lambda X: (np.abs(X[:, 0]) > 0.6) & (X[:, 1] < 0.75)))
+    for sgn, nm in ((1, 'izq'), (-1, 'der')):
+        for p in G['lado_' + nm]: cuts.append((lambda X, p=p: sdist(SIDE(X), p), lambda X, sgn=sgn: (X[:, 0] * sgn > 0.5) & (X[:, 1] > 0.9)))
+    for p in G['parabrisas']: cuts.append((lambda X, p=p: sdist(TOP(X), p), lambda X: (X[:, 1] > 0.9) & (X[:, 2] > 0.2)))
+    for p in G['medallon']: cuts.append((lambda X, p=p: sdist(TOP(X), p), lambda X: (X[:, 1] > 0.9) & (X[:, 2] < -0.9)))
+    cuts.append((lambda X: X[:, 1] - 0.16, lambda X: np.abs(X[:, 0]) < 0.8))
     for f, m in cuts:
         V, UV, F = split(V, UV, F, f, m)
     print('tras cortes', len(V), len(F))
@@ -146,13 +181,16 @@ def main():
     # antena
     setl((Y > 1.405) & (Z < -0.95) & (Z > -1.25) & (ax < 0.1), 'antena')
     # vidrios (por color)
-    gl = dark & (Y > 0.93)
-    setl(gl & (Z > 0.33) & (Z < 1.14 - 0.27 * ax ** 2) & (ax < 0.78) & (n[:, 2] > 0.25), 'parabrisas')
-    setl(gl & (Z < -0.98) & (Z > -1.95) & (ax < 0.66) & (n[:, 2] < -0.2) & (n[:, 1] > 0.2), 'medallon')
-    sg = gl & (ax > 0.5) & (np.abs(n[:, 0]) > 0.35) & (Y > 0.955)
+    def en(polys, view): 
+        r = np.zeros(len(C), bool)
+        for p in polys: r |= sdist(view(C), p) < 0
+        return r
+    setl(en(G['parabrisas'], TOP) & (Y > 0.9) & (Z > 0.2) & (n[:, 2] > 0.1), 'parabrisas')
+    setl(en(G['medallon'], TOP) & (Y > 0.9) & (Z < -0.9) & (n[:, 2] < 0) & (n[:, 1] > 0.1), 'medallon')
     in_pd = inS(PDEL); in_pt = inS(PTRA)
-    setl(sg & in_pd, 'vidrio_del', True); setl(sg & in_pt, 'vidrio_tras', True)
-    setl(sg & (Z < -0.9) & (Z > -1.8), 'aleta', True)
+    for sgn, nm in ((1, 'izq'), (-1, 'der')):
+        sg = en(G['lado_' + nm], SIDE) & (X * sgn > 0.5) & (Y > 0.9) & (np.abs(n[:, 0]) > 0.2)
+        setl(sg & in_pd, 'vidrio_del_' + nm); setl(sg & in_pt, 'vidrio_tras_' + nm); setl(sg & (Z < -0.9), 'aleta_' + nm)
     # luces
     setl((inFA(FARO_F) & (Z > 1.95)) | (inS(FARO_S) & (ax > 0.72)), 'faro', True)
     cala = ((Z < -2.15) & inFA(CALA_R)) | ((ax > 0.7) & inS(CALA_S))

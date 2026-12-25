@@ -68,13 +68,15 @@ fuente/explorar3d/capas.py    arma x3d/capas.json: qué pieza del catálogo es c
 x3d/explorar3d.js             el visor ya armado (lo genera "npm run build3d")
 x3d/capas.json                el mapa de piezas ya armado
 x3d/accord.glb                el carro 3D cortado en piezas
+x3d/tex2k.webp, tex4k.webp    la pintura del carro (chica para teléfonos, grande para equipos con más memoria)
+x3d/mask.png                  dice qué parte de la pintura es carrocería (lo que cambia de color)
 ```
 
 - Para cambiar **qué hay detrás de una pieza** o agregar piezas al mapa: edita `fuente/explorar3d/capas.py` y corre `npm run build3d`. El script avisa si alguna pieza del catálogo quedó sin lugar.
 - Para cambiar el visor: edita `main.js` o `estilo.css` y corre `npm install` (una vez) y `npm run build3d`.
 - Las piezas que borres del catálogo desde la app dejan de salir en el carro solas.
 - **Crédito obligatorio del carro:** "2018 Honda Accord" por roflowhale (sketchfab.com/roflowhale), licencia Creative Commons Atribución 4.0, cortado en piezas y adaptado. El crédito sale debajo del visor; no hay que quitarlo.
-- El motor y el interior son figuras sencillas hechas a mano (el escaneo solo trae el exterior).
+- El motor y el interior están hechos a mano (el escaneo solo trae el exterior). El motor sigue el acomodo real del Accord 1.5T: batería, caja del filtro y fusibles del lado del conductor; anticongelante, ABS y lavaparabrisas del lado del pasajero.
 
 ## Instalar y ejecutar
 

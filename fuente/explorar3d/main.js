@@ -15,7 +15,7 @@ const OCULTO = {
   mot: n => /^(i_|casco_motor)/.test(n),
   int: n => /^(m_|x_bahia|techo$|parabrisas$|medallon$|vidrio_|aleta_|casco_cabina|antena$|cubretablero$)/.test(n)
 };
-const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.5, 0.98, 3.9, 0, 0.72, 1.5], int: [0.7, 0.62, 4.6, 0, 0.7, -0.15] };  // azimut, polar, distancia, objetivo
+const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [0.7, 0.62, 4.6, 0, 0.7, -0.15] };  // azimut, polar, distancia, objetivo
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export async function mount(root, api) {
@@ -24,7 +24,7 @@ export async function mount(root, api) {
     <div class="x3-modos" role="tablist"><button data-modo="ext" role="tab">Exterior</button><button data-modo="mot" role="tab">Motor</button><button data-modo="int" role="tab">Interior</button></div>
     <div class="x3-escena"><canvas aria-label="Honda Accord 2018 en 3D. Gíralo y toca una pieza."></canvas>
       <div class="x3-migas"></div><div class="x3-globos"></div>
-      <div class="x3-colores" aria-label="Color del carro"></div>
+      <div class="x3-colores" aria-label="Color del carro"></div><button class="x3-nombres" data-nombres hidden>Ver nombres</button>
       <div class="x3-ayuda">Gira el carro con el dedo · toca una pieza</div>
       <div class="x3-carga"><div class="x3-barra"><i></i></div><span>Cargando el Accord…</span></div></div>
     <div class="x3-hoja" aria-live="polite"></div>
@@ -57,17 +57,29 @@ export async function mount(root, api) {
     new Promise((ok, no) => { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); L.load(base + 'accord.glb?v=' + (api.ver || ''), ok, e => { if (e.total) $('.x3-barra i').style.width = Math.round(e.loaded / e.total * 100) + '%' }, no) })
   ]).catch(e => { console.error(e); carga.innerHTML = '<span>No se pudo cargar el carro. Revisa tu internet y vuelve a entrar.</span>'; throw e });
   const M = {};   // mallas por nombre
-  const paint = new THREE.Color(COLORES[0][2]);
+  // textura del carro (pintada sobre el escaneo) + máscara de "esto es pintura": el color se cambia punto por punto, así las orillas salen limpias
+  const TL = new THREE.TextureLoader(); const prepTex = (t, srgb) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t };
+  const [tex, mask] = await Promise.all([TL.loadAsync(base + 'tex2k.webp?v=' + (api.ver || '')), TL.loadAsync(base + 'mask.png?v=' + (api.ver || ''))]);
+  prepTex(tex, true); prepTex(mask, false);
+  const paint = new THREE.Color(COLORES[0][2]); const UNI = { uMask: { value: mask }, uPaint: { value: paint } };
+  const conMascara = m => { m.onBeforeCompile = sh => { sh.uniforms.uMask = UNI.uMask; sh.uniforms.uPaint = UNI.uPaint;
+      sh.fragmentShader = 'uniform sampler2D uMask;\nuniform vec3 uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n sampledDiffuseColor.rgb *= mix( vec3( 1.0 ), uPaint, texture2D( uMask, vMapUv ).r );\n diffuseColor *= sampledDiffuseColor;\n#endif') };
+    m.customProgramCacheKey = () => 'x3mascara'; return m };
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const src = o.material; let m;
-    if (src.name === 'paint') m = new THREE.MeshPhysicalMaterial({ map: src.map, color: paint.clone(), metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.9 });
-    else if (src.name === 'trim') m = new THREE.MeshStandardMaterial({ map: src.map, metalness: 0.25, roughness: 0.42, envMapIntensity: 0.9 });
-    else if (src.name === 'glass') m = new THREE.MeshPhysicalMaterial({ color: 0x0c1012, metalness: 0, roughness: 0.16, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.8 });
-    else m = src.clone();
+    if (src.name === 'paint') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.9 }));
+    else if (src.name === 'glass') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, color: 0x5a5f63, metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.0 }));
+    else if (src.name === 'trim') m = conMascara(new THREE.MeshStandardMaterial({ map: tex, metalness: 0.25, roughness: 0.42, envMapIntensity: 0.9 }));
+    else { m = src.clone(); if (src.name === 'x_body') m.color.copy(paint) }
     if (o.name === 'cofre') m.side = THREE.DoubleSide;
-    m.userData.tipo = src.name; o.material = m; M[o.name] = o;
+    m.userData.tipo = src.name; m.userData.color0 = m.color.clone(); o.material = m; M[o.name] = o;
   });
+  // en equipos con memoria suficiente se cambia a la textura grande (más nítida de cerca)
+  if ((navigator.deviceMemory === undefined || navigator.deviceMemory >= 4) && renderer.capabilities.maxTextureSize >= 8192)
+    TL.loadAsync(base + 'tex4k.webp?v=' + (api.ver || '')).then(t4 => { prepTex(t4, true); for (const n in M) { const m = M[n].material; if (m.map === tex) m.map = t4 } tex.dispose(); pinta() }).catch(() => { });
   scene.add(gltf.scene); gltf.scene.updateMatrixWorld(true);
+  const SUB = {}; for (const n in M) { const b_ = n.split('__')[0]; (SUB[b_] = SUB[b_] || []).push(n) }
+  const subs = lista => (lista || []).flatMap(n => SUB[n] || []);   // una pieza puede traer varias mallas (nombre__2, __3…)
   // cada malla trae su propia escala (por la compresión): se mete en un grupo "limpio" y lo que se mueve u oculta es el grupo (o.userData.g)
   for (const n in M) { const o = M[n]; const g = new THREE.Group(); g.name = 'g_' + n; o.parent.add(g); g.attach(o); o.userData.g = g; o.userData.centro = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) }
 
@@ -75,7 +87,7 @@ export async function mount(root, api) {
   const porId = {}; const MODO = {};
   const anda = (n, padre, modo) => { n.padre = padre; n.modo = modo; porId[n.id] = porId[n.id] || n; (n.k || []).forEach(c => anda(c, n, modo)) };
   capas.modos.forEach(md => { MODO[md.id] = md; md.k.forEach(n => anda(n, null, md.id)) });
-  const real = n => n && n.ref && porId[n.ref] ? Object.assign({}, porId[n.ref], { id: n.id, m: n.m, padre: n.padre, modo: n.modo, l: n.l }) : n;
+  const real = n => n && n.ref && porId[n.ref] ? Object.assign({}, porId[n.ref], { id: n.id, m: n.m || porId[n.ref].m, padre: n.padre, modo: n.modo, l: n.l, a: n.a || porId[n.ref].a }) : n;
   const piezas = n => (n.p || []).map(k => api.byK(k) || api.byK('G:' + k)).filter(Boolean);
   const vivo = n => !!(n.ir || piezas(n).length || (n.k || []).some(vivo));
   const hijos = n => (n ? (n.k || []) : MODO[st.modo].k).map(real).filter(vivo);
@@ -83,9 +95,9 @@ export async function mount(root, api) {
   const dispDentro = n => disp(n) || (n.k || []).some(c => dispDentro(real(c)));
 
   // ---------- estado ----------
-  const st = { modo: 'ext', ruta: [], sel: null, paso: 'elige', pieza: null };
+  const st = { modo: 'ext', ruta: [], sel: null, paso: 'elige', pieza: null, nombres: false };
   const nivel = () => st.ruta[st.ruta.length - 1] || null;
-  const fuera = n => (n.m || []).concat(n.q || []);   // mallas que se quitan al ver detrás de n
+  const fuera = n => subs((n.m || []).concat(n.q || []));   // mallas que se quitan al ver detrás de n
   const quitadas = new Set();          // mallas apartadas (las piezas que ya "quitamos" para ver detrás)
   const anims = [];
   function anima(ms, paso, fin, llave) { if (llave) for (let i = anims.length - 1; i >= 0; i--) if (anims[i].llave === llave) { const a = anims.splice(i, 1)[0]; if (llave !== 'cam' && llave !== 'cofre') { a.paso(1); a.fin && a.fin() } } anims.push({ t0: performance.now(), ms, paso, fin, llave }); pinta() }
@@ -117,7 +129,7 @@ export async function mount(root, api) {
     anima(ms, t => { const e = ease(t); const s = new THREE.Spherical(sp.radius + (dist - sp.radius) * e, sp.phi + (pol - sp.phi) * e, sp.theta + d * e);
       ctl.target.set(t0.x + (tx - t0.x) * e, t0.y + (ty - t0.y) * e, t0.z + (tz - t0.z) * e); cam.position.setFromSpherical(s).add(ctl.target); cam.lookAt(ctl.target) }, () => ctl.update(), 'cam')
   }
-  const ancla = n => { if (n.a) return new THREE.Vector3(...n.a); const o = (n.m || []).map(x => M[x]).find(Boolean); return o ? o.userData.centro.clone() : new THREE.Vector3(0, .6, 0) };
+  const ancla = n => { if (n.a) return new THREE.Vector3(...n.a); const o = subs(n.m).map(x => M[x]).find(Boolean); return o ? o.userData.centro.clone() : new THREE.Vector3(0, .6, 0) };
   function enfoca(n, cerca) {
     if (n.mas || (n.padre && n.padre.mas)) return;
     const a = ancla(n); const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
@@ -134,9 +146,9 @@ export async function mount(root, api) {
   let resaltadas = [];
   const TINTE = new THREE.Color(0.62, 1.0, 0.30);
   function resalta(n) {
-    resaltadas.forEach(o => { const m = o.material; if (m.emissive) m.emissive.setHex(0); if (m.userData.color0) m.color.copy(m.userData.tipo === 'paint' ? paint : m.userData.color0) }); resaltadas = [];
-    if (n) (n.m || []).forEach(nm => { const o = M[nm]; if (!o) return; const m = o.material; if (!m.userData.color0) m.userData.color0 = m.color.clone();
-      m.color.copy(m.userData.tipo === 'paint' ? paint : m.userData.color0).multiply(TINTE); if (m.emissive) { m.emissive.setHex(0x2c4a00); m.emissiveIntensity = 0.5 } resaltadas.push(o) });
+    resaltadas.forEach(o => { const m = o.material; if (m.emissive) m.emissive.setHex(0); m.color.copy(m.userData.color0) }); resaltadas = [];
+    if (n) subs(n.m).forEach(nm => { const o = M[nm]; if (!o) return; const m = o.material;
+      m.color.copy(m.userData.color0).multiply(TINTE); if (m.emissive) { m.emissive.setHex(0x2c4a00); m.emissiveIntensity = 0.5 } resaltadas.push(o) });
     pinta();
   }
 
@@ -151,7 +163,7 @@ export async function mount(root, api) {
   let listaGlobos = [];
   function armaGlobos() {
     globos.innerHTML = ''; listaGlobos = [];
-    const nv = nivel(); if (!nv && st.modo === 'ext') return; if (nv && nv.mas) return;
+    const nv = nivel(); if (!nv && (st.modo === 'ext' || (st.modo === 'mot' && !st.nombres))) return; if (nv && nv.mas) return;
     hijos(nv).forEach(n => { if (n.mas) return; const b = document.createElement('button'); b.className = 'x3-globo' + (dispDentro(n) ? ' av' : '') + (st.sel && st.sel.id === n.id ? ' on' : '') + (!nv ? ' pin' : '');
       b.innerHTML = (nv ? '<i></i>' : '') + `<span>${esc(n.l)}</span>`; b.dataset.nodo = n.id; if (nv) ponMini(b.firstChild, n); globos.appendChild(b); listaGlobos.push({ el: b, p: ancla(n), n }) });
   }
@@ -203,7 +215,7 @@ export async function mount(root, api) {
     hoja.querySelectorAll('[data-mini]').forEach(el => { const it = api.byK(el.dataset.mini); if (it) miniDe(it).then(u => { if (u && el.isConnected) { el.style.backgroundImage = `url("${u}")`; el.classList.add('con') } }) });
     hoja.querySelectorAll('[data-nodo-mini]').forEach(el => { const k = el.dataset.nodoMini ? hijos(nivel()).find(x => x.id === el.dataset.nodoMini) : st.sel; if (k) ponMini(el, k) });
   }
-  function todo() { visibles(); pintaMigas(); armaGlobos(); pintaHoja(); root.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', b.dataset.modo === st.modo)); $('.x3-colores').hidden = st.modo !== 'ext' || !!st.ruta.length; pinta() }
+  function todo() { visibles(); pintaMigas(); armaGlobos(); pintaHoja(); root.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', b.dataset.modo === st.modo)); $('.x3-colores').hidden = st.modo !== 'ext' || !!st.ruta.length; const bn = $('.x3-nombres'); bn.hidden = st.modo !== 'mot' || !!st.ruta.length; bn.textContent = st.nombres ? 'Quitar nombres' : 'Ver nombres'; pinta() }
 
   // ---------- acciones ----------
   function elige(n) { st.sel = n; st.paso = 'elige'; st.pieza = null; resalta(n); enfoca(n, !!nivel()); $('.x3-ayuda').hidden = true; todo() }
@@ -226,7 +238,7 @@ export async function mount(root, api) {
     while (st.ruta.length) { const n = st.ruta.pop(); aparta(fuera(n), false) }
     st.modo = m; st.sel = null; st.paso = 'elige'; st.pieza = null; resalta(null); cofre(m === 'mot'); vistaModo(); todo();
   }
-  const nodoDeMalla = nm => { const nv = nivel(); const cand = hijos(nv); let n = cand.find(k => (k.m || []).includes(nm)); if (n) return n;
+  const nodoDeMalla = nm0 => { const nm = nm0.split('__')[0]; const nv = nivel(); const cand = hijos(nv); let n = cand.find(k => (k.m || []).includes(nm)); if (n) return n;
     for (const id in porId) { const k = real(porId[id]); if (k.modo === st.modo && (k.m || []).includes(nm) && vivo(k)) { if (!n || !k.padre) n = k; if (!k.padre) break } } return n };
   function irA(n) {          // llega a un nodo aunque esté en otro nivel: acomoda la ruta
     const cadena = []; let p = n.padre; while (p) { cadena.unshift(real(p)); p = p.padre }
@@ -246,7 +258,8 @@ export async function mount(root, api) {
     const n = toca(e); if (n) { if (n.padre && !st.ruta.some(q => q.id === n.padre.id)) irA(n); else if (!n.padre && st.ruta.length) { aNivel(-1); elige(n) } else elige(n) } });
   let ultHover = 0; canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const t = performance.now(); if (t - ultHover < 90) return; ultHover = t; canvas.style.cursor = toca(e) ? 'pointer' : 'grab' });
   root.addEventListener('click', e => {
-    const t = e.target.closest('[data-modo],[data-atras],[data-miga],[data-nodo],[data-esta],[data-detras],[data-pieza],[data-cot],[data-ficha],[data-ir],[data-color]'); if (!t) return; const d = t.dataset;
+    const t = e.target.closest('[data-modo],[data-atras],[data-miga],[data-nodo],[data-esta],[data-detras],[data-pieza],[data-cot],[data-ficha],[data-ir],[data-color],[data-nombres]'); if (!t) return; const d = t.dataset;
+    if ('nombres' in d) { st.nombres = !st.nombres; return todo() }
     if (d.modo) return modo(d.modo);
     if ('atras' in d) return atras();
     if (d.miga != null) return aNivel(+d.miga);
@@ -257,7 +270,7 @@ export async function mount(root, api) {
     if (d.cot) { api.toggleQ(d.cot); return pintaHoja() }
     if (d.ficha) return api.openDet(d.ficha);
     if (d.ir) return modo(d.ir === 'motor' ? 'mot' : d.ir);
-    if (d.color) { paint.set(d.color); for (const n in M) { const m = M[n].material; if (m.userData.tipo === 'paint') m.color.copy(paint) } resalta(st.sel); root.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', b === t)); pinta() }
+    if (d.color) { paint.set(d.color); for (const n in M) { const m = M[n].material; if (m.userData.tipo === 'x_body') { m.color.copy(paint); m.userData.color0.copy(paint) } } resalta(st.sel); root.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', b === t)); pinta() }
   });
   $('.x3-colores').innerHTML = COLORES.map(([c, l, h], i) => `<button data-color="${h}" title="${l}" aria-label="${l}" aria-pressed="${i === 0}" style="background:${h}"></button>`).join('');
 

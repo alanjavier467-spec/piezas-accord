@@ -63,6 +63,7 @@ PAINT = ('cofre', 'salpicadera', 'puerta', 'costado', 'techo', 'cajuela', 'fasci
 GLASS = ('parabrisas', 'medallon', 'vidrio', 'aleta')
 
 def main(out):
+    import os; outdir = os.path.dirname(os.path.abspath(out))
     V, UV, F, lab, _ = pickle.load(open('/home/claude/scan/out/cut.pkl', 'rb'))
     N = smooth_normals(V, F)
     # vidrios: el escaneo los trae con ondas; se alisan sus normales para que el reflejo salga parejo
@@ -73,13 +74,25 @@ def main(out):
     Ns = np.array([N[gi[b]].mean(0) for b in nb]); Ns /= np.linalg.norm(Ns, axis=1)[:, None] + 1e-12
     N[gi] = Ns
     g = Glb()
-    tex = cv2.imread('/home/claude/scan/out/tex.png')
-    tex = cv2.resize(tex, (2048, 2048), interpolation=cv2.INTER_AREA)
-    ok, enc = cv2.imencode('.jpg', tex, [cv2.IMWRITE_JPEG_QUALITY, 88])
-    t = g.image(enc.tobytes(), 'image/jpeg')
-    m_paint = g.mat('paint', rough=0.35, metal=0.3, tex=t)
-    m_trim = g.mat('trim', rough=0.5, tex=t)
-    m_glass = g.mat('glass', color=(0.03, 0.04, 0.045, 1), rough=0.05)
+    # la textura va en archivos aparte (x3d/tex2k.webp y tex4k.webp) y una máscara dice qué es pintura (lo que cambia de color)
+    tex4 = cv2.imread('/home/claude/scan/out/tex.png')
+    tex2 = cv2.resize(tex4, (2048, 2048), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(outdir + '/tex2k.webp', tex2, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(outdir + '/tex4k.webp', tex4, [cv2.IMWRITE_WEBP_QUALITY, 86])
+    R = 2048; reg = np.zeros((R, R), np.uint8)
+    NOTINT = ('rueda', 'faro', 'calavera', 'calaint', 'reflejante', 'placa', 'parrilla', 'rejilla', 'escape', 'moldura_salp', '_')
+    tint = np.array([not l.startswith(NOTINT) for l in lab])
+    P = np.stack([UV[:, 0] * R, (1 - UV[:, 1]) * R], 1)
+    for f in F[tint]: cv2.fillConvexPoly(reg, P[f].astype(np.int32), 255)
+    notint = np.zeros((R, R), np.uint8)
+    for f in F[~tint]: cv2.fillConvexPoly(notint, P[f].astype(np.int32), 255)
+    reg = cv2.dilate(reg, np.ones((5, 5), np.uint8)); reg[notint > 0] = 0
+    for f in F[tint]: cv2.fillConvexPoly(reg, P[f].astype(np.int32), 255)
+    lum = cv2.cvtColor(tex2, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    sm = np.clip((lum - 85) / (150 - 85), 0, 1); sm = sm * sm * (3 - 2 * sm)
+    cv2.imwrite(outdir + '/mask.png', (reg / 255.0 * sm * 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    m_paint = g.mat('paint', rough=0.35, metal=0.3)
+    m_trim = g.mat('trim', rough=0.5)
+    m_glass = g.mat('glass', rough=0.1)
     m_dark = g.mat('dark', color=(0.035, 0.035, 0.04, 1), rough=0.85, double=True)
     names = sorted(set(lab))
     for nm in names:
@@ -108,12 +121,14 @@ def main(out):
         n2 = smooth_normals(v2.astype(float), f2)
         g.mesh(k, v2.astype(float), f2, n2, None, m_dark)
         print(k, len(f2))
-    import extras
-    mid = {}
+    g.save(out)
+    import importlib, extras; importlib.reload(extras)
+    g2 = Glb(); mid = {}
     for nm, me, mt in extras.build():
         if mt not in mid:
-            c, mm, rr = extras.MATS[mt]; mid[mt] = g.mat('x_' + mt, color=(*c, 1), metal=mm, rough=rr, double=(mt == 'dark'))
-        g.mesh(nm, np.asarray(me.vertices, float), np.asarray(me.faces), np.asarray(me.vertex_normals, float), None, mid[mt])
+            c, mm, rr = extras.MATS[mt]; mid[mt] = g2.mat('x_' + mt, color=(*c, 1), metal=mm, rough=rr, double=(mt in ('dark', 'hose')))
+        g2.mesh(nm, np.asarray(me.vertices, float), np.asarray(me.faces), np.asarray(me.vertex_normals, float), None, mid[mt])
+    g2.save(out.replace('.glb', '_extras.glb'))
     g.save(out)
     print('ok', out, len(g.bin) // 1024, 'KB')
 

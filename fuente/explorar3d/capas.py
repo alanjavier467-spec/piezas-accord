@@ -32,7 +32,7 @@ def N(id, l, m=None, p=None, k=None, a=None, **kw):
     n = {'id': id, 'l': l}
     if m: n['m'] = m if isinstance(m, list) else [m]
     if p: n['p'] = p; USED.update(p)
-    kids = [c for c in (k or []) if c and (c.get('p') or c.get('k') or c.get('m') or c.get('ir'))]
+    kids = [c for c in (k or []) if c and (c.get('p') or c.get('k') or c.get('m') or c.get('ir') or c.get('ref'))]
     if kids: n['k'] = kids
     if a: n['a'] = [round(v, 3) for v in a]
     n.update(kw)
@@ -238,62 +238,66 @@ def exterior():
 
 # ---------------- MOTOR ----------------
 def motor():
+    # Cada parte que se ve al abrir el cofre tiene su figura en el carro (mallas m_*), acomodada como en el Accord 1.5T real.
     return [
-        N('m_motor', 'Motor 1.5 Turbo', m='m_motor', p=P(89, [1, 2]), a=(-.12, .78, 1.72), k=[
-            N('tapa_punterias', 'Tapa de punterías', p=P(88), a=(-.12, .82, 1.72), k=[
-                N('bobinas', 'Bobinas y bujías', p=P(96), a=(-.12, .78, 1.72)),
-                N('levas', 'Cadena de distribución y VTC', p=P(81) + P(82), a=(-.42, .7, 1.72)),
-                N('valvulas', 'Válvulas y balancines', p=P(102) + P(98), a=(-.12, .72, 1.76)),
-                N('cabeza', 'Cabeza (culata)', p=P(87) + P(93, [1]), a=(-.12, .68, 1.72))]),
-            N('admision', 'Múltiple de admisión y cuerpo de aceleración', p=P(94) + P(100), a=(-.1, .7, 1.9), k=[
-                N('inyectores', 'Inyectores y bomba de alta presión', p=P(92), a=(-.1, .72, 1.84)),
-                N('purga', 'Válvulas de purga y derivación', p=P(97) + P(37) + P(80), a=(.1, .7, 1.9))]),
-            N('turbo', 'Turbocompresor', p=P(101, [17]), a=(-.1, .6, 1.52), k=[
-                N('turbo_partes', 'Tubos, cubierta y sensores del turbo', p=P(101, no='^Turbocompresor$'), a=(-.1, .62, 1.5)),
-                N('mangueras_turbo', 'Mangueras de agua del turbo', p=P(103), a=(.05, .6, 1.5))]),
-            N('bloque', 'Bloque, cárter y cigüeñal', p=P(86) + P(85, [8, 14, 6, 1, 2]), a=(-.12, .5, 1.72), k=[
-                N('metales', 'Metales, pistones y bielas', p=P(85), a=(-.12, .48, 1.72)),
-                N('bomba_aceite', 'Bomba y filtro de aceite', p=P(95), a=(-.3, .4, 1.72))]),
-            N('bomba_agua', 'Bomba de agua y termostato', p=P(104), a=(-.42, .6, 1.8)),
-            N('arnes_motor', 'Arnés del motor', p=P(90) + P(91), a=(.1, .8, 1.6)),
+        N('m_motor', 'Motor 1.5 Turbo', m='m_motor', p=P(89, [1, 2]), a=(-.12, .78, 1.52), k=[
+            N('tapa_punterias', 'Tapa de punterías', p=P(88), a=(-.12, .80, 1.50), k=[
+                N('bobinas', 'Bobinas y bujías', p=P(96), a=(-.12, .78, 1.47)),
+                N('levas', 'Cadena de distribución y VTC', p=P(81) + P(82), a=(-.36, .6, 1.52)),
+                N('valvulas', 'Válvulas y balancines', p=P(102) + P(98), a=(0, .70, 1.52)),
+                N('cabeza', 'Cabeza (culata)', p=P(87) + P(93, [1]), a=(-.2, .64, 1.52))]),
+            N('admision', 'Múltiple de admisión y cuerpo de aceleración', p=P(94) + P(100), a=(-.1, .62, 1.36), k=[
+                N('inyectores', 'Inyectores y bomba de alta presión', p=P(92), a=(-.1, .68, 1.40)),
+                N('purga', 'Válvulas de purga y derivación', p=P(97) + P(37) + P(80), a=(.08, .66, 1.38))]),
+            N('bloque', 'Bloque, cárter y cigüeñal', p=P(86) + P(85, [8, 14, 6, 1, 2]), a=(-.12, .46, 1.60), k=[
+                N('metales', 'Metales, pistones y bielas', p=P(85), a=(-.12, .44, 1.56)),
+                N('bomba_aceite', 'Bomba y filtro de aceite', p=P(95), a=(-.3, .38, 1.62))]),
+            N('bomba_agua', 'Bomba de agua y termostato', p=P(104), a=(-.36, .58, 1.70)),
+            N('m_alternador', 'Alternador', p=P(77, [1]), a=(-.38, .52, 1.66), k=[
+                N('alternador_partes', 'Polea, portacarbones y baleros', p=P(77, no='^Alternador'), a=(-.38, .5, 1.66)),
+                N('banda', 'Banda y tensor', p=P(78) + P(79), a=(-.40, .46, 1.56))]),
+            N('m_marcha', 'Marcha (motor de arranque)', p=P(99, [1]), a=(.10, .42, 1.70), k=[
+                N('marcha_partes', 'Armadura y portacarbones', p=P(99, [4, 5]), a=(.10, .40, 1.70))]),
+            N('arnes_motor', 'Arnés del motor', p=P(90) + P(91), a=(.05, .76, 1.34)),
+            N('m_calefaccion', 'Mangueras de calefacción', p=P(74), a=(0, .70, 1.22)),
         ]),
-        N('m_trans', 'Transmisión CVT', m='m_trans', p=P(89, [3]), a=(.34, .55, 1.72), k=[
-            N('convertidor', 'Convertidor de par y carcasa', p=P(83) + P(141), a=(.2, .5, 1.72)),
-            N('cuerpo_valvulas', 'Cuerpo de válvulas y cárter', p=P(143) + P(142), a=(.34, .42, 1.72)),
-            N('trans_interna', 'Engranes, embrague y diferencial', p=P(136) + P(137) + P(138) + P(140), a=(.4, .5, 1.7)),
-            N('trans_tapas', 'Tapas, sensores y calentador', p=P(139) + P(134) + P(135) + P(93, [2]), a=(.52, .55, 1.72)),
-            N('tcm', 'Módulo y arnés de la transmisión', p=P(73), a=(.45, .7, 1.6)),
-        ]),
-        N('m_bateria', 'Batería', m='m_bateria', p=P(42, [1]), a=(.5, .78, 1.36), k=[
-            N('bateria_base', 'Caja, placa y sensor de batería', p=P(42, [2, 4, 5, 11, 15]) + P(7, [40, 37]), a=(.5, .7, 1.36)),
-            N('cables_bateria', 'Cables de batería y de marcha', p=P(42, [7, 8, 9, 12]) + P(76, si='tierra'), a=(.4, .74, 1.4))]),
-        N('m_filtro', 'Caja del filtro de aire', m='m_filtro', p=P(38, [1, 2, 10]), a=(.48, .76, 1.9), k=[
-            N('filtro_tubos', 'Tubos de aire, sensor de flujo y soportes', p=P(38, no='carcasa|cubierta del filtro|elemento'), a=(.3, .76, 1.9)),
-            N('resonador', 'Resonador y toma de aire', p=P(67), a=(.55, .6, 2.05))]),
-        N('m_fusibles', 'Caja de fusibles y relevadores', m='m_fusibles', p=P(47, si='caja de relevadores|módulo|cubierta de la caja', no='claxon') + P(76, [19, 20]), a=(-.5, .8, 1.36), k=[
-            N('pcm', 'Computadora del motor (PCM)', p=P(47, si='PCM|control del motor|tren motriz'), a=(-.55, .7, 1.5)),
-            N('relevadores', 'Relevadores y fusibles', p=P(47, si='relevador|fusible|extractor', chicas=True) + P(76, si='fusible', chicas=True), a=(-.5, .78, 1.36)),
-            N('arnes_cofre', 'Arnés del compartimento del motor', p=P(76, si='compartimento del motor|extremo delantero|defensa delantera'), a=(-.3, .7, 1.3))]),
-        N('m_radiador', 'Radiador y ventiladores', m='m_radiador', p=P(65, [1, 3, 5, 6, 10, 11, 12]), a=(0, .55, 2.14), k=[
-            N('radiador_partes', 'Tapón, sensor y mangueras', p=P(65, [2, 7, 9, 13, 16]) + P(66, [9, 11]), a=(0, .7, 2.12)),
-            N('condensador', 'Condensador del aire acondicionado', p=P(2), a=(0, .5, 2.2)),
-            N('intercooler', 'Intercooler y sus tubos', p=P(60), a=(0, .34, 2.2)),
-        ]),
-        N('m_anticongelante', 'Depósito de anticongelante', m='m_anticongelante', p=P(66, [1, 2]), a=(-.5, .76, 1.95), k=[
-            N('anticong_partes', 'Mangueras y soporte', p=P(66, [3, 4, 5, 6, 7]), a=(-.5, .7, 1.95))]),
-        N('m_frenos', 'Depósito de frenos y servofreno', m='m_frenos', p=P(22, [18, 15, 14]), a=(.42, .82, 1.2), k=[
-            N('frenos_partes', 'Tapón, manguera y soportes', p=P(22, [4, 6, 7, 8, 9, 16]), a=(.42, .8, 1.2)),
-            N('abs', 'Modulador ABS / VSA', p=P(36), a=(.6, .65, 1.5))]),
-        N('m_alternador', 'Alternador', m='m_alternador', p=P(77, [1]), a=(-.45, .56, 1.9), k=[
-            N('alternador_partes', 'Polea, portacarbones y baleros', p=P(77, no='^Alternador'), a=(-.45, .54, 1.9)),
-            N('banda', 'Banda y tensor', p=P(78) + P(79), a=(-.5, .5, 1.8))]),
-        N('m_compresor', 'Compresor del aire acondicionado', m='m_compresor', p=P(1, [2]), a=(-.4, .38, 1.95), k=[
-            N('compresor_partes', 'Embrague, estator y válvula', p=P(1, [1, 7, 9]), a=(-.4, .36, 1.95)),
-            N('mangueras_ac', 'Mangueras y tubos del aire acondicionado', p=P(0), a=(-.55, .6, 1.6))]),
-        N('m_marcha', 'Marcha (motor de arranque)', m='m_marcha', p=P(99, [1]), a=(.15, .42, 1.95), k=[
-            N('marcha_partes', 'Armadura y portacarbones', p=P(99, [4, 5]), a=(.15, .4, 1.95))]),
-        N('m_lava', 'Depósito del lavaparabrisas', m='m_lava', p=P(75, [18, 2, 10, 1]), a=(-.62, .5, 2.05)),
-        N('m_calefaccion', 'Mangueras de calefacción', p=P(74), a=(0, .75, 1.25)),
+        N('m_ducto', 'Ducto de aire (del filtro al turbo)', m='m_ducto', p=P(38, no='carcasa|cubierta del filtro|elemento'), a=(-.05, .72, 1.85), k=[
+            N('resonador', 'Resonador y toma de aire', p=P(67), a=(-.07, .64, 1.94))]),
+        N('m_filtro', 'Caja del filtro de aire', m='m_filtro', p=P(38, [1, 2, 10]), a=(.52, .78, 1.88)),
+        N('m_turbo', 'Turbocompresor', m='m_turbo', p=P(101, [17]), a=(-.2, .56, 2.0), k=[
+            N('turbo_partes', 'Tubos, cubierta y sensores del turbo', p=P(101, no='^Turbocompresor$'), a=(-.2, .58, 1.98)),
+            N('mangueras_turbo', 'Mangueras de agua del turbo', p=P(103), a=(-.35, .55, 1.95)),
+            N('intercooler', 'Intercooler y sus tubos', p=P(60), a=(0, .36, 2.16))]),
+        N('m_trans', 'Transmisión CVT', m='m_trans', p=P(89, [3]), a=(.27, .55, 1.56), k=[
+            N('convertidor', 'Convertidor de par y carcasa', p=P(83) + P(141), a=(.18, .5, 1.56)),
+            N('cuerpo_valvulas', 'Cuerpo de válvulas y cárter', p=P(143) + P(142), a=(.27, .40, 1.56)),
+            N('trans_interna', 'Engranes, embrague y diferencial', p=P(136) + P(137) + P(138) + P(140), a=(.34, .48, 1.6)),
+            N('trans_tapas', 'Tapas, sensores y calentador', p=P(139) + P(134) + P(135) + P(93, [2]), a=(.42, .5, 1.5)),
+            N('tcm', 'Módulo y arnés de la transmisión', p=P(73), a=(.4, .62, 1.62))]),
+        N('m_bateria', 'Batería', m='m_bateria', p=P(42, [1]), a=(.45, .82, 1.42), k=[
+            N('bateria_base', 'Caja, placa y sensor de batería', p=P(42, [2, 4, 5, 11, 15]) + P(7, [40, 37]), a=(.45, .66, 1.42)),
+            N('cables_bateria', 'Cables de batería y de marcha', p=P(42, [7, 8, 9, 12]) + P(76, si='tierra'), a=(.3, .76, 1.5))]),
+        N('m_fusibles', 'Caja de fusibles y relevadores', m='m_fusibles', p=P(47, si='caja de relevadores|módulo|cubierta de la caja', no='claxon') + P(76, [19, 20]), a=(.66, .80, 1.53), k=[
+            N('pcm', 'Computadora del motor (PCM)', p=P(47, si='PCM|control del motor|tren motriz'), a=(.62, .66, 1.7)),
+            N('relevadores', 'Relevadores y fusibles', p=P(47, si='relevador|fusible|extractor', chicas=True) + P(76, si='fusible', chicas=True), a=(.66, .76, 1.5)),
+            N('arnes_cofre', 'Arnés del compartimento del motor', p=P(76, si='compartimento del motor|extremo delantero|defensa delantera'), a=(.5, .7, 1.3))]),
+        N('m_frenos', 'Depósito de frenos y servofreno', m='m_frenos', p=P(22, [18, 15, 14]), a=(.25, .82, 1.22), k=[
+            N('frenos_partes', 'Tapón, manguera y soportes', p=P(22, [4, 6, 7, 8, 9, 16]), a=(.25, .78, 1.22))]),
+        N('m_abs', 'Modulador ABS / VSA', m='m_abs', p=P(36), a=(-.6, .7, 1.36)),
+        N('m_ac', 'Tubos del aire acondicionado', m='m_ac', p=P(0), a=(-.45, .72, 1.5), k=[
+            N('m_compresor', 'Compresor del aire acondicionado', p=P(1, [2]), a=(-.42, .40, 1.9), k=[
+                N('compresor_partes', 'Embrague, estator y válvula', p=P(1, [1, 7, 9]), a=(-.42, .38, 1.9))]),
+            N('condensador', 'Condensador', p=P(2), a=(0, .5, 2.2))]),
+        N('m_anticongelante', 'Depósito de anticongelante', m='m_anticongelante', p=P(66, [1, 2]), a=(-.58, .76, 1.61), k=[
+            N('anticong_partes', 'Mangueras y soporte', p=P(66, [3, 4, 5, 6, 7]), a=(-.5, .66, 1.7))]),
+        N('m_lava', 'Depósito del lavaparabrisas', m='m_lava', p=P(75, [18, 2, 10, 1]), a=(-.64, .74, 2.02)),
+        N('m_radiador', 'Radiador, ventiladores y cubierta', m='m_radiador', p=P(65, [1, 3, 5, 6, 10, 11, 12]), a=(0, .72, 2.16), k=[
+            N('radiador_partes', 'Tapón, sensor y mangueras', p=P(65, [2, 7, 9, 13, 16]) + P(66, [9, 11]), a=(-.27, .7, 2.1)),
+            N('condensador2', 'Condensador del aire acondicionado', ref='condensador', a=(0, .5, 2.2))]),
+        N('m_chapa', 'Chapa del cofre', m='m_chapa', ref='cofre_chapa'),
+        N('m_soporte', 'Soportes del motor', m='m_soporte', ref='soportes_motor'),
+        N('m_torreta_izq', 'Torreta izquierda (base del amortiguador)', m='m_torreta_izq', p=P(26, [5, 8, 14]) + P(7, [18, 5]), a=(.575, .86, 1.245)),
+        N('m_torreta_der', 'Torreta derecha (base del amortiguador)', m='m_torreta_der', p=P(26, [5, 8, 14]) + P(7, [14, 3]), a=(-.575, .86, 1.245)),
     ]
 
 # ---------------- INTERIOR ----------------
