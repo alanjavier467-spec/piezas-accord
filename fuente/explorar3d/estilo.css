@@ -66,6 +66,12 @@
 .x3-pr{text-align:right;font-size:12.5px;white-space:nowrap}
 .x3-credito{font-size:11px;color:var(--muted,#6b716d);text-align:center}
 .x3-credito a{color:inherit}
+@media (min-width:1180px){
+  .x3{grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"modos modos" "escena hoja" "credito credito";align-items:start}
+  .x3-modos{grid-area:modos}.x3-escena{grid-area:escena;height:min(72vh,680px)}.x3-hoja{grid-area:hoja;position:sticky;top:12px}.x3-credito{grid-area:credito}
+  .x3-dos{grid-template-columns:1fr}.x3-cab{grid-template-columns:72px 1fr}.x3-foto{width:72px;height:72px}.x3-hoja h3{font-size:27px}
+  .x3-lista{max-height:52vh}.x3-tira{flex-wrap:wrap;overflow:visible}.x3-ficha{flex:0 0 calc(50% - 5px)}
+}
 @media (max-width:560px){
   .x3-modos button{font-size:19px;padding:12px 4px 10px;border-radius:12px}
   .x3-escena{height:41vh;min-height:280px;border-radius:14px}

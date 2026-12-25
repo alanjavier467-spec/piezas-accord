@@ -73,6 +73,12 @@ def main(out):
     nb = tr.query_ball_point(V[gi], 0.14)
     Ns = np.array([N[gi[b]].mean(0) for b in nb]); Ns /= np.linalg.norm(Ns, axis=1)[:, None] + 1e-12
     N[gi] = Ns
+    # lámina: el escaneo trae la superficie con granito; se alisan un poco sus normales para que la pintura refleje parejo, como lámina de verdad
+    SUAVE = ('cofre', 'salpicadera', 'puerta', 'costado', 'techo', 'cajuela', 'fascia', 'espejo', 'tapa_gas', 'estribo')
+    pm_ = np.zeros(len(V), bool); pm_[np.unique(F[np.array([l.startswith(SUAVE) for l in lab])])] = True
+    pi_ = np.where(pm_)[0]; tr2 = cKDTree(V[pi_]); nb2 = tr2.query_ball_point(V[pi_], 0.06)
+    Np = np.array([N[pi_[b]].mean(0) for b in nb2]); Np /= np.linalg.norm(Np, axis=1)[:, None] + 1e-12
+    N[pi_] = Np
     g = Glb()
     # la textura va en archivos aparte (x3d/tex2k.webp y tex4k.webp) y una máscara dice qué es pintura (lo que cambia de color)
     tex4 = cv2.imread('/home/claude/scan/out/tex.png')
@@ -88,8 +94,12 @@ def main(out):
     reg = cv2.dilate(reg, np.ones((5, 5), np.uint8)); reg[notint > 0] = 0
     for f in F[tint]: cv2.fillConvexPoly(reg, P[f].astype(np.int32), 255)
     lum = cv2.cvtColor(tex2, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    sm = np.clip((lum - 85) / (150 - 85), 0, 1); sm = sm * sm * (3 - 2 * sm)
-    cv2.imwrite(outdir + '/mask.png', (reg / 255.0 * sm * 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    ss = lambda lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((lum - lo) / (hi - lo), 0, 1))
+    # en los paneles de lámina casi todo es pintura (solo las rayas oscuras de las uniones se respetan); en lo demás, solo lo claro
+    lam = np.zeros((R, R), np.uint8)
+    for f in F[np.array([l.startswith(PAINT) for l in lab])]: cv2.fillConvexPoly(lam, P[f].astype(np.int32), 255)
+    mk = reg / 255.0 * np.where(lam > 0, ss(40, 90), ss(85, 150))
+    cv2.imwrite(outdir + '/mask.png', (mk * 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
     m_paint = g.mat('paint', rough=0.35, metal=0.3)
     m_trim = g.mat('trim', rough=0.5)
     m_glass = g.mat('glass', rough=0.1)
@@ -100,6 +110,53 @@ def main(out):
         idx = np.where(lab == nm)[0]
         m = m_paint if nm.startswith(PAINT) else m_glass if nm.startswith(GLASS) else m_trim
         g.mesh(nm, V, F[idx], N, UV, m)
+    # molduras de los vidrios: una tira negra pareja por todo el contorno de cada vidrio (tapa el borde disparejo del escaneo)
+    m_mold = g.mat('mold', color=(0.03, 0.032, 0.036, 1), metal=0.2, rough=0.32, double=True)
+    def suave(P_, it, cerrado=True):
+        for _ in range(it):
+            if cerrado: P_ = (np.roll(P_, 1, 0) + 2 * P_ + np.roll(P_, -1, 0)) / 4
+            else: P_[1:-1] = (P_[:-2] + 2 * P_[1:-1] + P_[2:]) / 4
+        return P_
+    for nm in names:
+        if not nm.startswith(GLASS): continue
+        f = F[lab == nm]
+        key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+        fw = inv[f]; fw = fw[(fw[:, 0] != fw[:, 1]) & (fw[:, 1] != fw[:, 2]) & (fw[:, 0] != fw[:, 2])]
+        e = np.concatenate([fw[:, [0, 1]], fw[:, [1, 2]], fw[:, [2, 0]]]); es = np.sort(e, 1)
+        _, ix, cnt = np.unique(es, axis=0, return_index=True, return_counts=True)
+        be = e[ix[cnt == 1]]
+        nxt = {}
+        for a_, b_ in be: nxt.setdefault(int(a_), []).append(int(b_))
+        usados = set(); lazos = []
+        for a0 in list(nxt):
+            if a0 in usados: continue
+            lz = [a0]; usados.add(a0); c = a0
+            while True:
+                sig = [x for x in nxt.get(c, []) if x not in usados]
+                if not sig: break
+                c = sig[0]; usados.add(c); lz.append(c)
+            if len(lz) > 30: lazos.append(lz)
+        VV = []; FF = []; NN = []; base_ = 0
+        for lz in lazos:
+            p = V[first[lz]].copy(); n_ = N[first[lz]].copy()
+            L = np.linalg.norm(np.roll(p, -1, 0) - p, axis=1).sum()
+            if L < 0.5: continue
+            # se remuestrea parejo cada 1.2 cm y se suaviza para que la tira no herede los dientes
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[p, p[:1]], axis=0), axis=1))]
+            pp = np.r_[p, p[:1]]; nn = np.r_[n_, n_[:1]]; t = np.arange(0, L, 0.012)
+            p = np.stack([np.interp(t, d, pp[:, k]) for k in range(3)], 1); n_ = np.stack([np.interp(t, d, nn[:, k]) for k in range(3)], 1)
+            p = suave(p, 10); n_ = suave(n_, 40); n_ /= np.linalg.norm(n_, axis=1)[:, None] + 1e-12
+            tg = np.roll(p, -1, 0) - np.roll(p, 1, 0); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
+            sd = np.cross(tg, n_); sd /= np.linalg.norm(sd, axis=1)[:, None] + 1e-12
+            w = 0.017 if nm.startswith(('parabrisas', 'medallon')) else 0.014
+            k = len(p); q = p + n_ * 0.006
+            VV += [q - sd * w, q + sd * w, q + n_ * 0.004]; NN += [n_, n_, n_]
+            i = np.arange(k); j = (i + 1) % k
+            A = base_ + i; B = base_ + k + i; C = base_ + 2 * k + i; A2 = base_ + j; B2 = base_ + k + j; C2 = base_ + 2 * k + j
+            FF += [np.stack([A, C, A2], 1), np.stack([C, C2, A2], 1), np.stack([C, B, C2], 1), np.stack([B, B2, C2], 1)]
+            base_ += 3 * k
+        if VV:
+            g.mesh(nm + '__2', np.concatenate(VV), np.concatenate(FF), np.concatenate(NN), None, m_mold); print('moldura', nm, base_)
     # casco interior: la cáscara exterior metida 3 cm, simplificada
     import fast_simplification
     skip = ('rueda', 'tolva', 'espejo', '_bajo', 'antena', 'manija', 'escape')

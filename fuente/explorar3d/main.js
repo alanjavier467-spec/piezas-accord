@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import CSS from './estilo.css';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -13,7 +12,7 @@ const COLORES = [['NH883P', 'Blanco platino', '#f4f3ee'], ['R94', 'Rojo San Mari
 const OCULTO = {
   ext: n => /^(i_|m_|x_bahia)/.test(n),
   mot: n => /^(i_|casco_motor)/.test(n),
-  int: n => /^(m_|x_bahia|techo$|parabrisas$|medallon$|vidrio_|aleta_|casco_cabina|antena$|cubretablero$)/.test(n)
+  int: n => /^(m_|x_bahia|techo$|parabrisas(__\d+)?$|medallon(__\d+)?$|vidrio_|aleta_|casco_cabina|antena$|cubretablero$)/.test(n)
 };
 const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [2.8, 0.6, 4.0, 0, 0.72, 0.0] };  // azimut, polar, distancia, objetivo
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -36,10 +35,20 @@ export async function mount(root, api) {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
   catch (e) { carga.innerHTML = '<span>Tu teléfono no pudo abrir el carro en 3D. <a href="#inicio">Busca tu pieza en el catálogo</a>.</span>'; return { destroy() { }, refresh() { } }; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; pm.dispose();
-  scene.add(new THREE.HemisphereLight(0x000000, 0xffffff, 0.8));   // luz desde el piso: alumbra lo de abajo del carro
+  // luz de estudio: cielo claro arriba, horizonte suave y dos lámparas largas a los lados (dan el brillo corrido en la lámina)
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.15, '#ffffff'); gr.addColorStop(.21, '#7b8085'); gr.addColorStop(.45, '#565a5e'); gr.addColorStop(.5, '#a9abad'); gr.addColorStop(.55, '#403e3b'); gr.addColorStop(1, '#201f1e');
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 512); g.filter = 'blur(14px)'; g.fillStyle = '#ffffff';
+    for (const x of [90, 600]) g.fillRect(x, 150, 330, 54);
+    g.filter = 'none';
+    const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); scene.environmentIntensity = 1.6 }
+  { const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(3, 6, 4); scene.add(d) }
+  renderer.localClippingEnabled = true; const CORTE = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.985)];   // en Interior el carro se corta parejo a la altura de las ventanas
+  scene.add(new THREE.HemisphereLight(0x000000, 0xffffff, 0.9));   // luz desde el piso: alumbra lo de abajo del carro
+  { const d = new THREE.DirectionalLight(0xffffff, 1.3); d.position.set(-1.5, -6, 2); scene.add(d) }   // y una luz directa desde abajo para que los bajos se vean con relieve
   const cam = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
   const ctl = new OrbitControls(cam, canvas);
   ctl.enablePan = false; ctl.enableDamping = true; ctl.dampingFactor = 0.09; ctl.rotateSpeed = 0.75; ctl.zoomSpeed = 0.8;
@@ -63,14 +72,18 @@ export async function mount(root, api) {
   const [tex, mask] = await Promise.all([TL.loadAsync(base + 'tex2k.webp?v=' + (api.ver || '')), TL.loadAsync(base + 'mask.png?v=' + (api.ver || ''))]);
   prepTex(tex, true); prepTex(mask, false);
   const paint = new THREE.Color(COLORES[0][2]); const UNI = { uMask: { value: mask }, uPaint: { value: paint } };
-  const conMascara = m => { m.onBeforeCompile = sh => { sh.uniforms.uMask = UNI.uMask; sh.uniforms.uPaint = UNI.uPaint;
-      sh.fragmentShader = 'uniform sampler2D uMask;\nuniform vec3 uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n sampledDiffuseColor.rgb *= mix( vec3( 1.0 ), uPaint, texture2D( uMask, vMapUv ).r );\n diffuseColor *= sampledDiffuseColor;\n#endif') };
-    m.customProgramCacheKey = () => 'x3mascara'; return m };
+  // la pintura del escaneo trae brillos y sombras pintados: se aclaran en la carrocería (la luz ya la pone el visor) y el color se aplica punto por punto.
+  // en los vidrios, lo oscuro se deja de un solo tono (vidrio limpio) y solo el marco conserva su dibujo.
+  const conMascara = (m, vidrio) => { m.onBeforeCompile = sh => { sh.uniforms.uMask = UNI.uMask; sh.uniforms.uPaint = UNI.uPaint;
+      sh.fragmentShader = 'uniform sampler2D uMask;\nuniform vec3 uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n float pm = texture2D( uMask, vMapUv ).r;\n' +
+        (vidrio ? ' float lum = dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );\n float marco = smoothstep( 0.60, 0.85, lum );\n sampledDiffuseColor.rgb = mix( vec3( 0.035, 0.04, 0.045 ), mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.6 ) * uPaint, marco );\n'
+                : ' sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.6 ) * uPaint, pm );\n') + ' diffuseColor *= sampledDiffuseColor;\n#endif') };
+    m.customProgramCacheKey = () => vidrio ? 'x3vidrio' : 'x3mascara'; return m };
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const src = o.material; let m;
-    if (src.name === 'paint') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.9 }));
-    else if (src.name === 'glass') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, color: 0x5a5f63, metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.0 }));
-    else if (src.name === 'trim') m = conMascara(new THREE.MeshStandardMaterial({ map: tex, metalness: 0.25, roughness: 0.42, envMapIntensity: 0.9 }));
+    if (src.name === 'paint') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.09 }));
+    else if (src.name === 'glass') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.2, roughness: 0.08, envMapIntensity: 0.16 }), true);
+    else if (src.name === 'trim') m = conMascara(new THREE.MeshStandardMaterial({ map: tex, metalness: 0.3, roughness: 0.4 }));
     else { m = src.clone(); if (src.name === 'x_body') m.color.copy(paint) }
     if (o.name === 'cofre') m.side = THREE.DoubleSide;
     m.userData.tipo = src.name; m.userData.color0 = m.color.clone(); o.material = m; M[o.name] = o;
@@ -104,7 +117,9 @@ export async function mount(root, api) {
   function anima(ms, paso, fin, llave) { if (llave) for (let i = anims.length - 1; i >= 0; i--) if (anims[i].llave === llave) { const a = anims.splice(i, 1)[0]; if (llave !== 'cam' && llave !== 'cofre') { a.paso(1); a.fin && a.fin() } } anims.push({ t0: performance.now(), ms, paso, fin, llave }); pinta() }
   function visibles() {
     const oc = OCULTO[st.modo];
-    for (const n in M) { const o = M[n]; if (o.userData.anim) continue; o.userData.g.visible = !oc(n) && !quitadas.has(n) }
+    for (const n in M) { const o = M[n]; const m = o.material; const cortar = st.modo === 'int' && (m.userData.tipo === 'paint' || m.userData.tipo === 'trim' || m.userData.tipo === 'glass' || /^casco/.test(n)) && !/^(espejo|rueda|tolva)/.test(n);
+      if ((m.clippingPlanes === CORTE) !== cortar) { m.clippingPlanes = cortar ? CORTE : null; m.needsUpdate = true }
+      if (o.userData.anim) continue; o.userData.g.visible = !oc(n) && !quitadas.has(n) }
   }
   function aparta(nombres, fuera) {
     nombres.forEach(nm => { const o = M[nm]; if (!o) return;
@@ -236,7 +251,7 @@ export async function mount(root, api) {
   const deAbajo = () => new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)).phi > 1.75;
   function voltea() { const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); const ab = !deAbajo(); const k = escena.clientWidth < 520 ? 1.28 : 1;
     const alto = escena.clientHeight > escena.clientWidth * 0.8;   // en teléfono parado el carro se ve a lo largo; en pantalla ancha, acostado
-    vuela(ab ? (alto ? 0.12 : 1.45) : VISTA.ext[0], ab ? 2.86 : VISTA.ext[1], ab ? (alto ? 10.4 : 6.8) : VISTA.ext[2] * k, 0, ab ? 0.3 : VISTA.ext[4], 0, 900); setTimeout(todo, 950) }
+    vuela(ab ? (alto ? 0.12 : 1.45) : VISTA.ext[0], ab ? 2.86 : VISTA.ext[1], ab ? (alto ? 12.2 : 6.8) : VISTA.ext[2] * k, 0, ab ? 0.3 : VISTA.ext[4], ab && alto ? -0.5 : 0, 900); setTimeout(todo, 950) }
   // regresar a ver el carro completo sin cambiar el ángulo en que lo tenía la persona
   function aleja() { const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); const v = VISTA[st.modo]; const k = escena.clientWidth < 520 ? 1.28 : 1; const ab = st.modo === 'ext' && sp.phi > 1.75; const alto = escena.clientHeight > escena.clientWidth * 0.8;
     vuela(sp.theta, sp.phi, ab ? (alto ? 10.4 : 6.8) : v[2] * k, v[3], ab ? 0.3 : v[4], v[5], 600) }
@@ -261,7 +276,7 @@ export async function mount(root, api) {
   const toca = ev => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
     const objs = Object.values(M).filter(o => o.userData.g.visible && !o.userData.anim && !/^(casco|x_)/.test(o.name)); const hits = ray.intersectObjects(objs, false);
     for (const hit of hits) { const n = nodoDeMalla(hit.object.name); if (n) return n } return null };
-  canvas.addEventListener('pointerdown', e => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() } });
+  canvas.addEventListener('pointerdown', e => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; $('.x3-ayuda').hidden = true });
   canvas.addEventListener('pointerup', e => { if (!abajo) return; const d = Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y), dt = performance.now() - abajo.t; abajo = null; if (d > 7 || dt > 600) return;
     const n = toca(e); if (n) { if (n.padre && !st.ruta.some(q => q.id === n.padre.id)) irA(n); else if (!n.padre && st.ruta.length) { aNivel(-1); elige(n) } else elige(n) } });
   let ultHover = 0; canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const t = performance.now(); if (t - ultHover < 90) return; ultHover = t; canvas.style.cursor = toca(e) ? 'pointer' : 'grab' });

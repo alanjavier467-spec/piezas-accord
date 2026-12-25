@@ -86,6 +86,8 @@ def split(V, UVv, F, f, mask):
         F = np.vstack([keep, np.array(new, int)])
     return V, UVv, F
 
+YBOT = lambda z: np.interp(z, [-2.5, -2.2, -1.72, -1.70, -0.92, -0.90, 1.08, 1.10, 1.88, 1.90, 2.5], [.35, .285, .255, 0, 0, .21, .21, 0, 0, .205, .205])
+
 def contornos_vidrio():
     """Saca de la pintura del escaneo el contorno de cada vidrio, ya suavizado, para cortar con línea limpia."""
     C = V[F].mean(1); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12
@@ -146,6 +148,7 @@ def main():
     for p in G['parabrisas']: cuts.append((lambda X, p=p: sdist(TOP(X), p), lambda X: (X[:, 1] > 0.9) & (X[:, 2] > 0.2)))
     for p in G['medallon']: cuts.append((lambda X, p=p: sdist(TOP(X), p), lambda X: (X[:, 1] > 0.9) & (X[:, 2] < -0.9)))
     cuts.append((lambda X: X[:, 1] - 0.16, lambda X: np.abs(X[:, 0]) < 0.8))
+    cuts.append((lambda X: X[:, 1] - YBOT(X[:, 2]), lambda X: X[:, 1] < 0.45))   # orilla de abajo de estribos y defensas: corte parejo
     for f, m in cuts:
         V, UV, F = split(V, UV, F, f, m)
     print('tras cortes', len(V), len(F))
@@ -172,6 +175,7 @@ def main():
     setl((dF < RT) & (ax > 0.66), 'rueda_del', True); setl((dR < RT) & (ax > 0.66), 'rueda_tras', True)
     setl((dF < RA + 0.0) & (ax > 0.5) & (Y < 0.80), 'tolva_del', True); setl((dR < RA + 0.0) & (ax > 0.5) & (Y < 0.80), 'tolva_tras', True)
     # basura bajo el carro
+    setl((dF > RA) & (dR > RA) & (Y < YBOT(Z)), '_bajo')
     setl((Y < 0.16) & (ax < 0.8) | (Y < 0.02), '_bajo')
     setl((n[:, 1] < -0.5) & (Y < 0.25), '_bajo')
     # espejos
