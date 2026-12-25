@@ -63,15 +63,51 @@ def build():
             pz = cylinder(.40, .36, sections=36); pz.apply_transform(rotation_matrix(np.pi / 2, [0, 1, 0]))
             pz.update_faces((pz.triangles_center[:, 0] * sgn) < 0.179); pz.remove_unreferenced_vertices(); pz.apply_translation((sgn * .70, .335, z))
             A(f'x_pozo_{pre}_{lado}', pz, 'dark')
-    # bajos
-    A('u_piso', rbox((0, .168, -.15), (1.50, .02, 3.3), .008), 'dark')
-    A('u_cubrecarter', rbox((0, .172, 1.78), (1.30, .022, .80), .01), 'plastic')
-    A('u_escape', join(seg((-.12, .215, 1.25), (-.12, .215, -1.55), .034), seg((-.12, .215, -1.55), (.5, .25, -1.9), .03), seg((-.12, .215, -1.55), (-.5, .25, -1.9), .03), rbox((-.12, .215, .1), (.2, .11, .5), .05)), 'steel')
+    # bajos: lo que se ve al asomarse por debajo, de adelante hacia atrás
+    def PB(n, mat, *ms): A(n, join(*ms), mat)
+    arco = lambda rx, z0, rz, sgn=1, n=24: [(rx * np.sin(t), z0 + sgn * rz * np.cos(t)) for t in np.linspace(-np.pi / 2, np.pi / 2, n)]
+    mx = lambda p: [(-x, z) for x, z in reversed(p)]
+    PB('u_piso', 'dark', placa([(-.60, 1.25), (.60, 1.25), (.60, 1.08), (.74, 1.02), (.74, -.85), (.60, -.92), (.60, -1.70), (.70, -1.78), (.70, -2.2), (-.70, -2.2), (-.70, -1.78), (-.60, -1.70), (-.60, -.92), (-.74, -.85), (-.74, 1.02), (-.60, 1.08)], .235, .02),
+       rbox((.45, .215, .1), (.06, .03, 1.9), .01), rbox((-.45, .215, .1), (.06, .03, 1.9), .01), rbox((0, .215, -.02), (1.3, .03, .06), .01))
+    # media luna bajo la defensa delantera
+    PB('u_labio', 'plasticu', placa(arco(.83, 2.03, .385) + list(reversed(arco(.60, 2.03, .09))), .172, .014))
+    # cubierta inferior del motor (cubre cárter), su placa delantera y la tapa del filtro de aceite
+    cc = [(-.60, 2.06), (.60, 2.06), (.64, 1.84), (.60, 1.67), (.42, 1.63), (.40, 1.27), (-.40, 1.27), (-.42, 1.63), (-.60, 1.67), (-.64, 1.84)]
+    PB('u_cubrecarter', 'plasticu', placa(cc, .170, .014), *[rbox((x, .160, 1.62), (.02, .008, .60), .003) for x in (-.3, -.1, .1, .3)], rbox((0, .160, 1.90), (1.0, .008, .02), .003))
+    PB('u_placa_cubre', 'alu', placa([(-.52, 2.07), (.52, 2.07), (.50, 1.96), (-.50, 1.96)], .156, .008))
+    PB('u_tapa_filtro', 'plastic2', rbox((-.22, .156, 1.50), (.15, .008, .12), .003))
+    # puente delantero, horquillas y flechas
+    PB('u_subchasis_del', 'steel', rbox((0, .21, 1.62), (1.1, .07, .1), .02), rbox((0, .205, 1.15), (1.0, .06, .13), .02), rbox((.5, .21, 1.40), (.1, .07, .52), .02), rbox((-.5, .21, 1.40), (.1, .07, .52), .02))
     for sgn, lado in ((1, 'izq'), (-1, 'der')):
-        A(f'u_mofle_{lado}', rbox((sgn * .5, .27, -2.02), (.46, .15, .30), .07), 'steel')
-    A('u_tanque', rbox((0, .245, -.78), (1.0, .15, .56), .06), 'plastic')
-    A('u_subchasis_del', join(rbox((0, .21, 1.62), (1.1, .07, .1), .02), rbox((0, .21, 1.28), (1.1, .07, .1), .02), rbox((.5, .21, 1.45), (.1, .07, .44), .02), rbox((-.5, .21, 1.45), (.1, .07, .44), .02)), 'steel')
-    A('u_subchasis_tras', join(rbox((0, .26, -1.18), (1.1, .07, .09), .02), rbox((0, .26, -1.44), (1.1, .07, .09), .02), rbox((.48, .26, -1.31), (.09, .07, .36), .02), rbox((-.48, .26, -1.31), (.09, .07, .36), .02)), 'steel')
+        h = [(sgn * .40, 1.60), (sgn * .74, 1.54), (sgn * .75, 1.46), (sgn * .56, 1.40), (sgn * .44, 1.24), (sgn * .38, 1.27), (sgn * .47, 1.45)]
+        PB(f'u_horquilla_{lado}', 'steel', placa(h if sgn > 0 else list(reversed(h)), .195, .03), cyl((sgn * .735, .20, 1.50), .03, .05, 'y', 14))
+        PB(f'u_flecha_{lado}', 'steel', seg((sgn * .40, .265, 1.505), (sgn * .70, .30, 1.505), .017, 12))
+        PB(f'u_flecha_{lado}__2', 'hose', seg((sgn * .43, .268, 1.505), (sgn * .50, .275, 1.505), .04, 14), seg((sgn * .62, .29, 1.505), (sgn * .69, .298, 1.505), .042, 14))
+        # cubiertas largas del piso (delantera y media) de cada lado
+        d = [(sgn * .17, 1.04), (sgn * .70, 1.00), (sgn * .72, .07), (sgn * .17, .07)]
+        PB(f'u_piso_del_{lado}', 'plasticu', placa(d if sgn < 0 else list(reversed(d)), .178, .012), *[rbox((sgn * .45, .168, z), (.46, .007, .018), .003) for z in (.85, .55, .25)])
+        d = [(sgn * .17, .045), (sgn * .72, .045), (sgn * .72, -.50), (sgn * .17, -.50)]
+        PB(f'u_piso_med_{lado}', 'plasticu', placa(d if sgn < 0 else list(reversed(d)), .178, .012), *[rbox((sgn * .45, .168, z), (.46, .007, .018), .003) for z in (-.1, -.35)])
+        PB(f'u_strake_{lado}', 'plastic2', rbox((sgn * .70, .16, -.93), (.11, .035, .045), .01))
+        # tanque (dos lóbulos) y sus bandas
+        PB(f'u_brazo_tras_{lado}', 'steel', rbox((sgn * .56, .20, -1.30), (.36, .035, .085), .012), seg((sgn * .62, .22, -.96), (sgn * .70, .235, -1.27), .02, 10), seg((sgn * .42, .24, -1.42), (sgn * .70, .25, -1.36), .016, 10))
+        PB(f'u_mofle_{lado}', 'steel', rbox((sgn * .50, .27, -2.02), (.44, .15, .28), .07), cyl((sgn * .52, .30, -2.20), .04, .12, 'z', 16))
+        dm = [(sgn * .24, -1.84), (sgn * .77, -1.84), (sgn * .77, -2.19), (sgn * .24, -2.19)]
+        PB(f'u_defl_mofle_{lado}', 'alu', placa(dm if sgn > 0 else list(reversed(dm)), .36, .006))
+    PB('u_tanque', 'plastic', rbox((.38, .225, -.79), (.50, .12, .46), .05), rbox((-.38, .225, -.79), (.50, .12, .46), .05), rbox((0, .26, -.79), (.4, .05, .40), .02))
+    PB('u_tanque__2', 'steel', rbox((.38, .162, -.79), (.035, .008, .50), .003), rbox((-.38, .162, -.79), (.035, .008, .50), .003))
+    PB('u_canister', 'plastic2', rbox((-.42, .25, -1.10), (.24, .09, .10), .02))
+    # túnel: escape con sus dos deflectores de calor de aluminio
+    PB('u_deflector_a', 'alu', placa([(-.15, 1.00), (.15, 1.00), (.15, .09), (-.15, .09)], .222, .006), rbox((-.15, .205, .545), (.012, .03, .9), .004), rbox((.15, .205, .545), (.012, .03, .9), .004))
+    PB('u_deflector_b', 'alu', placa([(-.15, .06), (.15, .06), (.15, -.52), (-.15, -.52)], .222, .006), rbox((-.15, .205, -.23), (.012, .03, .57), .004), rbox((.15, .205, -.23), (.012, .03, .57), .004))
+    PB('u_catalitico', 'alu', cyl((-.03, .235, 1.12), .065, .22, 'z', 20), tubo([(-.06, .30, 1.30), (-.04, .25, 1.24)], .03))
+    PB('u_escape', 'steel', tubo([(-.03, .235, 1.0), (0, .19, .85), (0, .185, .2), (0, .185, -.15)], .030), rbox((0, .19, -.38), (.19, .10, .44), .045), tubo([(0, .19, -.6), (0, .20, -1.0), (0, .22, -1.5)], .028),
+       tubo([(0, .22, -1.5), (.25, .24, -1.72), (.48, .26, -1.88)], .026), tubo([(0, .22, -1.5), (-.25, .24, -1.72), (-.48, .26, -1.88)], .026))
+    # atrás: puente trasero, barra, pozo de la refacción y moldura inferior de la defensa
+    PB('u_subchasis_tras', 'steel', rbox((0, .225, -1.18), (1.0, .06, .085), .02), rbox((0, .225, -1.44), (1.0, .06, .085), .02), rbox((.46, .225, -1.31), (.085, .06, .34), .02), rbox((-.46, .225, -1.31), (.085, .06, .34), .02))
+    PB('u_estab_tras', 'steel', tubo([(-.64, .22, -1.50), (-.42, .215, -1.57), (.42, .215, -1.57), (.64, .22, -1.50)], .009, n=8))
+    PB('u_refaccion', 'dark2', cyl((0, .205, -1.87), .22, .05, 'y', 32))
+    PB('u_moldura_tras', 'plasticu', placa(arco(.80, -2.05, .37, -1) + list(reversed(arco(.62, -2.05, .13, -1))), .30, .014).apply_translation((0, 0, 0)))
     A('u_alma_del', rbox((0, .50, 2.27), (1.36, .10, .07), .02), 'steel')
     A('u_alma_tras', rbox((0, .52, -2.30), (1.36, .11, .07), .02), 'steel')
     # motor: acomodado como se ve al abrir el cofre de un Accord 1.5T (visto desde el frente: batería, caja del filtro y fusibles
@@ -156,7 +192,8 @@ def build():
     A('i_pedales', join(rbox((.30, .40, .80), (.07, .09, .02), .008, rot=(35, [1, 0, 0])), rbox((.43, .38, .80), (.05, .13, .02), .008, rot=(35, [1, 0, 0]))), 'metal')
     return o
 
-MATS = {'alu': ((.70, .71, .73), .85, .38), 'orange': ((.95, .42, .05), 0, .5), 'yellow': ((.95, .78, .08), 0, .45), 'label': ((.9, .9, .88), 0, .6), 'hose': ((.02, .02, .022), 0, .62), 'body': ((.9, .9, .88), .3, .4),
+MATS = {'plasticu': ((.085, .085, .09), 0, .62), 'dark2': ((.06, .06, .065), .2, .7),
+        'alu': ((.70, .71, .73), .85, .38), 'orange': ((.95, .42, .05), 0, .5), 'yellow': ((.95, .78, .08), 0, .45), 'label': ((.9, .9, .88), 0, .6), 'hose': ((.02, .02, .022), 0, .62), 'body': ((.9, .9, .88), .3, .4),
         'metal': ((.62, .63, .65), .9, .35), 'red': ((.55, .03, .03), .3, .4), 'spring': ((.08, .08, .09), .6, .5), 'dark': ((.03, .03, .035), 0, .9),
         'plastic': ((.035, .035, .038), 0, .48), 'plastic2': ((.16, .16, .17), 0, .6), 'steel': ((.32, .32, .33), .8, .5), 'engine': ((.05, .05, .055), .25, .42),
         'white': ((.82, .83, .78), 0, .3), 'blue': ((.05, .2, .7), 0, .4), 'carpet': ((.09, .09, .095), 0, .95), 'screen': ((.01, .01, .012), 0, .12),

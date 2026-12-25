@@ -145,7 +145,7 @@ def lado_ext(lado):
         N(f'calaint_{lado}', f'Calavera interior {Ld} (en la cajuela)', m=f'calaint_{lado}', p=P(72, [9 if d else 11]), a=(x * .5, .85, -2.38)),
         N(f'reflejante_{lado}', f'Reflejante trasero {Ld}', m=f'reflejante_{lado}', p=P(126, [4 if d else 5]), a=(x * .66, .55, -2.42)),
         N(f'escape_{lado}', f'Salida de escape {Ld}', m=f'escape_{lado}', p=P(126, [2 if d else 3]), a=(x * .62, .32, -2.4), k=[
-            N(f'mofle_{lado}', f'Mofle (silenciador) {Ld}', m=f'u_mofle_{lado}', p=P(50, [10 if d else 9, 13 if d else 14]), a=(x * .55, .3, -2.0))]),
+            N(f'mofle_{lado}', f'Mofle (silenciador) {Ld}', p=P(50, [10 if d else 9, 13 if d else 14]), a=(x * .55, .3, -2.0))]),
     ]
 
 def exterior():
@@ -215,26 +215,57 @@ def exterior():
                 N('panel_trasero', 'Soportes del alma (lámina)', p=P(6, [31, 34, 41, 44, 32, 33, 42, 43, 35, 45]), a=(0, .45, -2.2))]),
         ]),
     ] + lado_ext('izq') + lado_ext('der') + [
-        N('bajo', 'Por debajo del carro', m='u_piso', a=(0, .16, 0), k=[
-            N('cubrecarter', 'Cubierta inferior del motor (cubre cárter)', m='u_cubrecarter', p=P(11, [10, 11, 12]), a=(0, .17, 1.8)),
-            N('escape', 'Escape', m='u_escape', p=P(50, [1, 7, 8]), a=(0, .2, -.4), k=[
-                N('catalitico', 'Convertidor catalítico y sensores', p=P(84), a=(0, .3, 1.2)),
-                N('escape_hules', 'Hules de soporte y deflectores de calor', p=P(50, [2, 3, 4, 5, 6, 11, 12]), a=(0, .22, -.8)),
-                N('mofles', 'Mofles (silenciadores)', m=['u_mofle_izq', 'u_mofle_der'], p=P(50, [9, 10, 13, 14]), a=(0, .3, -2.0))]),
-            N('tanque', 'Tanque de gasolina', m='u_tanque', p=P(54, [1]), a=(0, .25, -.75), k=[
-                N('bomba_gas', 'Bomba de gasolina y medidor', p=P(54, [2, 3, 4, 5, 6, 10, 9]), a=(0, .4, -.75)),
-                N('tanque_prot', 'Protector, bandas y cuello', p=P(55) + P(54, [11, 12, 13, 14]), a=(.3, .22, -.75)),
-                N('lineas_gas', 'Tubería de gasolina', p=P(53), a=(.4, .22, 0)),
-                N('canister', 'Canister (filtro de vapores)', p=P(43), a=(-.4, .3, -1.2))]),
-            N('subchasis_del', 'Subchasis (puente) delantero', m='u_subchasis_del', p=P(12, [1]), a=(0, .2, 1.45), k=[
-                N('soportes_motor', 'Soportes del motor', p=P(5), a=(0, .3, 1.5)),
-                N('cremallera', 'Cremallera de dirección', p=P(27, [12, 5, 6, 7, 13, 8]), a=(0, .28, 1.35))]),
-            N('subchasis_tras', 'Subchasis (puente) trasero', m='u_subchasis_tras', p=P(12, [2, 3, 4, 5]), a=(0, .24, -1.3)),
-            N('lineas_freno', 'Líneas de freno', p=P(20, [5, 6, 7, 8, 9]), a=(.35, .2, .4)),
-            N('piso_lam', 'Piso y largueros (lámina)', p=P(6, [21, 22, 24, 48, 49, 54, 29, 30, 39, 40]), a=(0, .2, .2)),
-            N('ojales', 'Tapones del piso', p=P(117, chicas=True) + P(118, chicas=True) + P(116, [2, 7]), a=(0, .2, -.2)),
+    ] + bajos()
+
+def bajos():
+    """Lo que se ve por debajo: cada cubierta y cada pieza se toca directo (mallas u_*)."""
+    out = [
+        N('u_labio', 'Cubierta inferior de la defensa delantera (media luna)', m='u_labio', p=P(109, [20]), a=(0, .17, 2.30), k=[
+            N('labio_ductos', 'Ductos de aire de la defensa', p=P(109, [18, 19, 22, 23, 24]), a=(0, .3, 2.25)),
+            N('labio_intercooler', 'Intercooler y sus tubos', p=P(60), a=(0, .34, 2.15))]),
+        N('u_cubrecarter', 'Cubierta inferior del motor (cubre cárter)', m='u_cubrecarter', q=['u_placa_cubre', 'u_tapa_filtro'], p=P(11, [10]), a=(0, .17, 1.70), k=[
+            N('carter', 'Cárter y filtro de aceite', p=P(86, [5, 14]) + P(95, [4, 5]), a=(-.15, .3, 1.60)),
+            N('carter_trans', 'Cárter de la transmisión', p=P(142, [1, 6, 18]), a=(.27, .3, 1.60)),
+            N('estab_del', 'Barra estabilizadora delantera', p=P(25, [4, 5, 6]), a=(0, .22, 1.78)),
+            N('cremallera', 'Cremallera de dirección', p=P(27, [12, 5, 6, 7, 13, 8]), a=(0, .28, 1.36)),
+            N('soportes_motor', 'Soportes del motor', p=P(5), a=(.1, .3, 1.45)),
+            N('compresor_bajo', 'Compresor del aire acondicionado', p=P(1, [2]), a=(-.42, .36, 1.9)),
         ]),
+        N('u_placa_cubre', 'Placa delantera de la cubierta del motor', m='u_placa_cubre', p=P(11, [11]), a=(0, .16, 2.01)),
+        N('u_tapa_filtro', 'Tapa para el filtro de aceite', m='u_tapa_filtro', p=P(11, [12]), a=(-.22, .16, 1.50)),
+        N('u_subchasis_del', 'Subchasis (puente) delantero', m='u_subchasis_del', p=P(12, [1]), a=(0, .2, 1.15)),
+        N('u_catalitico', 'Convertidor catalítico y sensores', m='u_catalitico', p=P(84), a=(-.03, .24, 1.12)),
+        N('u_deflector_a', 'Deflector de calor del piso A (aluminio)', m='u_deflector_a', p=P(50, [11]), a=(0, .22, .55)),
+        N('u_deflector_b', 'Deflector de calor del piso B (aluminio)', m='u_deflector_b', p=P(50, [12]), a=(0, .22, -.23)),
+        N('u_escape', 'Tubo de escape', m='u_escape', p=P(50, [1, 7, 8]), a=(0, .19, -.38), k=[
+            N('escape_hules', 'Hules de soporte del escape', p=P(50, [2, 3, 4, 5, 6]), a=(0, .22, -.8))]),
+        N('u_tanque', 'Tanque de gasolina', m='u_tanque', p=P(54, [1]), a=(.38, .2, -.79), k=[
+            N('tanque_prot', 'Protector, bandas y cuello', p=P(55) + P(54, [11, 12, 13, 14]), a=(.38, .18, -.79)),
+            N('bomba_gas', 'Bomba de gasolina y medidor', p=P(54, [2, 3, 4, 5, 6, 10, 9]), a=(0, .4, -.79)),
+            N('lineas_gas', 'Tubería de gasolina', p=P(53), a=(.4, .22, 0))]),
+        N('u_canister', 'Canister (filtro de vapores)', m='u_canister', p=P(43), a=(-.42, .25, -1.10)),
+        N('u_subchasis_tras', 'Subchasis (puente) trasero', m='u_subchasis_tras', p=P(12, [2, 3, 4, 5]), a=(0, .22, -1.31)),
+        N('u_estab_tras', 'Barra estabilizadora trasera', m='u_estab_tras', p=P(30, [5, 6, 7]), a=(0, .22, -1.57)),
+        N('u_refaccion', 'Pozo de la llanta de refacción', m='u_refaccion', p=P(6, [27]), a=(0, .2, -1.87), k=[
+            N('refaccion_bajo', 'Llanta de refacción, gato y herramienta', p=P(35, [1, 4]) + P(132), a=(0, .35, -1.87))]),
+        N('u_moldura_tras', 'Moldura inferior de la defensa trasera', m='u_moldura_tras', p=P(126, [7]), a=(0, .3, -2.32)),
+        N('u_piso', 'Piso y largueros (lámina)', m='u_piso', p=P(6, [21, 22, 24, 26, 48, 49, 54, 29, 30, 39, 40]), a=(0, .22, -1.0), k=[
+            N('lineas_freno', 'Líneas de freno', p=P(20, [5, 6, 7, 8, 9]), a=(.35, .2, .4)),
+            N('ojales', 'Tapones del piso', p=P(117, chicas=True) + P(118, chicas=True) + P(116, [2, 7]), a=(0, .2, -.2))]),
     ]
+    for lado in ('izq', 'der'):
+        x = sx(lado); d = lado == 'der'; Ld = L[lado]
+        out += [
+            N(f'u_piso_del_{lado}', f'Cubierta del piso delantera {Ld}', m=f'u_piso_del_{lado}', p=P(133, [5 if d else 8]), a=(x * .45, .17, .55)),
+            N(f'u_piso_med_{lado}', f'Cubierta del piso media {Ld}', m=f'u_piso_med_{lado}', p=P(133, [6 if d else 9]), a=(x * .45, .17, -.23)),
+            N(f'u_strake_{lado}', f'Deflector trasero {Ld}', m=f'u_strake_{lado}', p=P(133, [3 if d else 4]), a=(x * .7, .16, -.93)),
+            N(f'u_horquilla_{lado}', f'Horquilla delantera {Ld}', m=f'u_horquilla_{lado}', p=P(25, [7 if d else 8, 3, 9, 10]), a=(x * .6, .2, 1.48)),
+            N(f'u_flecha_{lado}', f'Flecha (semieje) {Ld}', m=f'u_flecha_{lado}', p=P(21, [1 if d else 2, 13, 3, 4]) + P(24), a=(x * .55, .28, 1.505)),
+            N(f'u_brazo_tras_{lado}', f'Brazos de suspensión traseros {Ld}', m=f'u_brazo_tras_{lado}', p=P(30, [8 if d else 9, 10 if d else 11, 14 if d else 15, 12, 3 if d else 4]), a=(x * .56, .2, -1.30)),
+            N(f'u_mofle_{lado}', f'Mofle (silenciador) {Ld}', m=f'u_mofle_{lado}', p=P(50, [10 if d else 9]), a=(x * .5, .27, -2.02), k=[
+                N(f'u_defl_mofle_{lado}', f'Deflector de calor del mofle {Ld} (aluminio)', m=f'u_defl_mofle_{lado}', p=P(50, [13 if d else 14]), a=(x * .5, .36, -2.02))]),
+        ]
+    return out
 
 # ---------------- MOTOR ----------------
 def motor():

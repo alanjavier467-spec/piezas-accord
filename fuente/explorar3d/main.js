@@ -24,7 +24,7 @@ export async function mount(root, api) {
     <div class="x3-modos" role="tablist"><button data-modo="ext" role="tab">Exterior</button><button data-modo="mot" role="tab">Motor</button><button data-modo="int" role="tab">Interior</button></div>
     <div class="x3-escena"><canvas aria-label="Honda Accord 2018 en 3D. Gíralo y toca una pieza."></canvas>
       <div class="x3-migas"></div><div class="x3-globos"></div>
-      <div class="x3-colores" aria-label="Color del carro"></div><button class="x3-nombres" data-nombres hidden>Ver nombres</button>
+      <div class="x3-colores" aria-label="Color del carro"></div><button class="x3-nombres" data-nombres hidden>Ver nombres</button><button class="x3-abajo" data-abajo>Ver por debajo</button>
       <div class="x3-ayuda">Gira el carro con el dedo · toca una pieza</div>
       <div class="x3-carga"><div class="x3-barra"><i></i></div><span>Cargando el Accord…</span></div></div>
     <div class="x3-hoja" aria-live="polite"></div>
@@ -39,12 +39,13 @@ export async function mount(root, api) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; pm.dispose();
+  scene.add(new THREE.HemisphereLight(0x000000, 0xffffff, 1.6));   // luz desde el piso: alumbra lo de abajo del carro
   const cam = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
   const ctl = new OrbitControls(cam, canvas);
   ctl.enablePan = false; ctl.enableDamping = true; ctl.dampingFactor = 0.09; ctl.rotateSpeed = 0.75; ctl.zoomSpeed = 0.8;
-  ctl.minDistance = 1.1; ctl.maxDistance = 9; ctl.minPolarAngle = 0.04; ctl.maxPolarAngle = 2.75;
+  ctl.minDistance = 1.1; ctl.maxDistance = 11; ctl.minPolarAngle = 0.04; ctl.maxPolarAngle = 2.95;
   let sucio = true; const pinta = () => { sucio = true };
-  ctl.addEventListener('change', pinta);
+  ctl.addEventListener('change', pinta); ctl.addEventListener('end', () => { const ba = root.querySelector('.x3-abajo'); if (ba) ba.textContent = deAbajo() ? 'Ver por arriba' : 'Ver por debajo' });
   // sombra de contacto en el piso
   { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128);
     gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.6, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
@@ -136,7 +137,7 @@ export async function mount(root, api) {
     let az = sp.theta, pol = sp.phi;
     if (st.modo === 'ext') {
       if (Math.abs(a.x) > 0.45 || Math.abs(a.z) > 1.7) { const want = Math.atan2(a.x * 1.6, a.z); let d = want - az; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 0.75) az = want - Math.sign(d) * 0.45 }
-      pol = a.y > 1.15 || (Math.abs(a.x) < .45 && Math.abs(a.z) < 1.7 && a.y > .8) ? 0.7 : a.y < 0.22 ? 2.35 : Math.min(Math.max(pol, 1.0), 1.35);
+      pol = a.y > 1.15 || (Math.abs(a.x) < .45 && Math.abs(a.z) < 1.7 && a.y > .8) ? 0.7 : (a.y < 0.31 && Math.abs(a.x) < 0.78) ? 2.7 : Math.min(Math.max(pol, 1.0), 1.35);
     }
     const dist = st.modo === 'ext' ? (cerca ? 2.6 : 4.3) : (cerca ? 1.9 : 3.0);
     vuela(az, pol, dist, a.x * 0.8, Math.max(0.25, a.y * 0.9), a.z * 0.9);
@@ -215,7 +216,7 @@ export async function mount(root, api) {
     hoja.querySelectorAll('[data-mini]').forEach(el => { const it = api.byK(el.dataset.mini); if (it) miniDe(it).then(u => { if (u && el.isConnected) { el.style.backgroundImage = `url("${u}")`; el.classList.add('con') } }) });
     hoja.querySelectorAll('[data-nodo-mini]').forEach(el => { const k = el.dataset.nodoMini ? hijos(nivel()).find(x => x.id === el.dataset.nodoMini) : st.sel; if (k) ponMini(el, k) });
   }
-  function todo() { visibles(); pintaMigas(); armaGlobos(); pintaHoja(); root.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', b.dataset.modo === st.modo)); $('.x3-colores').hidden = st.modo !== 'ext' || !!st.ruta.length; const bn = $('.x3-nombres'); bn.hidden = st.modo !== 'mot' || !!st.ruta.length; bn.textContent = st.nombres ? 'Quitar nombres' : 'Ver nombres'; pinta() }
+  function todo() { visibles(); pintaMigas(); armaGlobos(); pintaHoja(); root.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', b.dataset.modo === st.modo)); $('.x3-colores').hidden = st.modo !== 'ext' || !!st.ruta.length; const ba = $('.x3-abajo'); ba.hidden = st.modo !== 'ext'; ba.textContent = deAbajo() ? 'Ver por arriba' : 'Ver por debajo'; const bn = $('.x3-nombres'); bn.hidden = st.modo !== 'mot' || !!st.ruta.length; bn.textContent = st.nombres ? 'Quitar nombres' : 'Ver nombres'; pinta() }
 
   // ---------- acciones ----------
   function elige(n) { st.sel = n; st.paso = 'elige'; st.pieza = null; resalta(n); enfoca(n, !!nivel()); $('.x3-ayuda').hidden = true; todo() }
@@ -228,10 +229,17 @@ export async function mount(root, api) {
   function atras() {
     if (st.paso === 'final' && st.sel && piezas(st.sel).length > 1) { st.paso = 'lista'; st.pieza = null; return todo() }
     if (st.paso !== 'elige') { st.paso = 'elige'; st.pieza = null; return todo() }
-    if (st.sel) { st.sel = null; resalta(null); if (!nivel()) vistaModo(); return todo() }
+    if (st.sel) { st.sel = null; resalta(null); if (!nivel()) aleja(); return todo() }
     const n = st.ruta.pop(); if (n) { aparta(fuera(n), false); st.sel = n; resalta(n); if (!nivel()) enfoca(n, false) } todo();
   }
-  function aNivel(i) { while (st.ruta.length > i + 1) { const n = st.ruta.pop(); aparta(fuera(n), false) } st.sel = null; st.paso = 'elige'; resalta(null); if (i < 0) vistaModo(); else enfoca(nivel(), true); todo() }
+  function aNivel(i) { while (st.ruta.length > i + 1) { const n = st.ruta.pop(); aparta(fuera(n), false) } st.sel = null; st.paso = 'elige'; resalta(null); if (i < 0) aleja(); else enfoca(nivel(), true); todo() }
+  const deAbajo = () => new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)).phi > 1.75;
+  function voltea() { const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); const ab = !deAbajo(); const k = escena.clientWidth < 520 ? 1.28 : 1;
+    const alto = escena.clientHeight > escena.clientWidth * 0.8;   // en teléfono parado el carro se ve a lo largo; en pantalla ancha, acostado
+    vuela(ab ? (alto ? 0.12 : 1.45) : VISTA.ext[0], ab ? 2.86 : VISTA.ext[1], ab ? (alto ? 10.4 : 6.8) : VISTA.ext[2] * k, 0, ab ? 0.3 : VISTA.ext[4], 0, 900); setTimeout(todo, 950) }
+  // regresar a ver el carro completo sin cambiar el ángulo en que lo tenía la persona
+  function aleja() { const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); const v = VISTA[st.modo]; const k = escena.clientWidth < 520 ? 1.28 : 1; const ab = st.modo === 'ext' && sp.phi > 1.75; const alto = escena.clientHeight > escena.clientWidth * 0.8;
+    vuela(sp.theta, sp.phi, ab ? (alto ? 10.4 : 6.8) : v[2] * k, v[3], ab ? 0.3 : v[4], v[5], 600) }
   function vistaModo() { const v = VISTA[st.modo]; vuela(v[0], v[1], v[2] * (escena.clientWidth < 520 ? 1.28 : 1), v[3], v[4], v[5], 800) }
   function modo(m) {
     if (m === st.modo && !st.ruta.length && !st.sel) return;
@@ -258,7 +266,8 @@ export async function mount(root, api) {
     const n = toca(e); if (n) { if (n.padre && !st.ruta.some(q => q.id === n.padre.id)) irA(n); else if (!n.padre && st.ruta.length) { aNivel(-1); elige(n) } else elige(n) } });
   let ultHover = 0; canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const t = performance.now(); if (t - ultHover < 90) return; ultHover = t; canvas.style.cursor = toca(e) ? 'pointer' : 'grab' });
   root.addEventListener('click', e => {
-    const t = e.target.closest('[data-modo],[data-atras],[data-miga],[data-nodo],[data-esta],[data-detras],[data-pieza],[data-cot],[data-ficha],[data-ir],[data-color],[data-nombres]'); if (!t) return; const d = t.dataset;
+    const t = e.target.closest('[data-modo],[data-atras],[data-miga],[data-nodo],[data-esta],[data-detras],[data-pieza],[data-cot],[data-ficha],[data-ir],[data-color],[data-nombres],[data-abajo]'); if (!t) return; const d = t.dataset;
+    if ('abajo' in d) return voltea();
     if ('nombres' in d) { st.nombres = !st.nombres; return todo() }
     if (d.modo) return modo(d.modo);
     if ('atras' in d) return atras();
