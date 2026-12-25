@@ -169,32 +169,76 @@ def build():
     for nm, me, _ in o:
         b_ = nm.split('__')[0]
         if b_ in DZ: me.apply_translation((DX.get(b_, 0), 0, DZ[b_]))
-    # interior
-    A('i_piso', rbox((0, .285, -.28), (1.62, .03, 2.45), .012), 'carpet')
-    A('i_tablero', join(rbox((0, .86, .80), (1.56, .26, .42), .06), rbox((0, .995, .86), (1.50, .05, .34), .02)), 'plastic')
-    A('i_cluster', join(rbox((.37, 1.0, .705), (.30, .12, .06), .02), rbox((.37, 1.045, .74), (.36, .035, .16), .015)), 'screen')
-    A('i_pantalla', rbox((0, 1.05, .615), (.25, .155, .022), .008, rot=(-12, [1, 0, 0])), 'screen')
-    A('i_guantera', rbox((-.40, .74, .585), (.42, .16, .03), .012), 'plastic2')
-    sw = torus(.175, .019, major_sections=40, minor_sections=10)
-    sw.apply_transform(rotation_matrix(np.radians(-22), [1, 0, 0])); sw.apply_translation((.37, .93, .40))
-    hub = rbox((.37, .93, .415), (.15, .10, .05), .02, rot=(-22, [1, 0, 0]))
-    A('i_volante', join(sw, hub, seg((.37, .93, .42), (.37, .86, .62), .03), rbox((.37, .93, .405), (.34, .03, .02), .008, rot=(-22, [1, 0, 0]))), 'leather')
-    A('i_consola', join(rbox((0, .50, .22), (.27, .30, .62), .04), rbox((0, .56, -.30), (.25, .30, .44), .05)), 'plastic2')
-    A('i_palanca', join(cyl((0, .70, .30), .028, .09, 'y'), rbox((0, .66, .30), (.09, .02, .13), .008)), 'leather')
-    def asiento(x, z, w):
-        return join(rbox((x, .43, z), (w, .15, .52), .05), rbox((x, .78, z - .30), (w, .64, .14), .05, rot=(-14, [1, 0, 0])), rbox((x, 1.17, z - .40), (min(w, .28), .17, .10), .04))
-    A('i_asiento_izq', asiento(.37, -.02, .50), 'seat'); A('i_asiento_der', asiento(-.37, -.02, .50), 'seat')
-    A('i_asiento_tras', join(rbox((0, .43, -.95), (1.34, .15, .50), .05), rbox((0, .78, -1.25), (1.34, .62, .14), .05, rot=(-18, [1, 0, 0])), rbox((.42, 1.13, -1.37), (.26, .15, .09), .04), rbox((-.42, 1.13, -1.37), (.26, .15, .09), .04)), 'seat')
+    # interior: acomodado como el Accord real (pantalla flotante al centro, ventilas debajo, tres perillas de clima, palanca y portavasos en la consola)
+    R = lambda deg: (deg, [1, 0, 0])
+    def PI(n, mat, *ms): A(n, join(*ms), mat)
+    PI('i_piso', 'carpet', rbox((0, .285, -.28), (1.62, .03, 2.45), .012), rbox((0, .33, -.30), (.30, .10, 2.2), .04), rbox((0, .36, .95), (1.58, .16, .12), .03))
+    PI('i_tapetes', 'plastic', *[rbox((sx_ * .40, .305, z), (.42, .012, l), .005) for sx_ in (1, -1) for z, l in ((.38, .50), (-.62, .40))])
+    # tablero
+    PI('i_tablero', 'plastic', rbox((0, .925, .87), (1.60, .13, .40), .05), rbox((0, .845, .665), (1.58, .19, .10), .035, rot=R(-14)), rbox((0, .665, .715), (1.58, .22, .13), .04),
+       rbox((.37, .985, .72), (.40, .06, .24), .028))
+    PI('i_tablero__2', 'trimdash', rbox((-.41, .868, .606), (.60, .022, .014), .005, rot=R(-14)), rbox((.66, .868, .606), (.16, .022, .014), .005, rot=R(-14)))
+    PI('i_cluster', 'screen', rbox((.37, .935, .640), (.30, .105, .02), .008, rot=R(-16)))
+    PI('i_cluster__2', 'alu', *[torus(.043, .0035, major_sections=24, minor_sections=6).apply_transform(rotation_matrix(np.radians(-16), [1, 0, 0])).apply_translation((.37 + dx, .937, .628)) for dx in (-.075, .075)])
+    PI('i_pantalla', 'screen', rbox((0, 1.04, .625), (.255, .155, .016), .007, rot=R(-10)))
+    PI('i_pantalla__2', 'plastic2', rbox((0, 1.035, .636), (.275, .175, .014), .008, rot=R(-10)), rbox((0, .955, .66), (.10, .06, .05), .015))
+    PI('i_pantalla__3', 'alu', cyl((-.118, .975, .618), .011, .012, 'z', 12), cyl((.118, .975, .618), .011, .012, 'z', 12))
+    def ventila(x, w): return [rbox((x, .895, .612), (w, .05, .02), .008, rot=R(-14))]
+    PI('i_ventilas', 'plastic2', *ventila(-.068, .12), *ventila(.068, .12), *ventila(-.70, .13), *ventila(.70, .13))
+    PI('i_ventilas__2', 'hose', *[rbox((x, .895 + dy, .600), (w - .012, .005, .006), .002, rot=R(-14)) for x, w in ((-.068, .12), (.068, .12), (-.70, .13), (.70, .13)) for dy in (-.013, 0, .013)])
+    PI('i_clima', 'plastic', rbox((0, .805, .585), (.30, .062, .02), .008, rot=R(-22)))
+    PI('i_clima__2', 'alu', *[cyl((x, .806, .572), .019, .022, 'z', 18).apply_transform(translation_matrix((0, 0, 0))) for x in (-.095, 0, .095)])
+    PI('i_guantera', 'plastic2', rbox((-.42, .70, .628), (.48, .17, .022), .01, rot=R(-10)))
+    PI('i_guantera__2', 'alu', rbox((-.42, .765, .612), (.07, .012, .012), .004))
+    # volante
+    def inclina(m, c): m.apply_translation([-v for v in c]); m.apply_transform(rotation_matrix(np.radians(-24), [1, 0, 0])); m.apply_translation(c); return m
+    cv = (.37, .925, .425)
+    aro = torus(.185, .0185, major_sections=44, minor_sections=10); aro.apply_translation(cv)
+    PI('i_volante', 'leather', inclina(aro, cv), inclina(rbox((cv[0], cv[1], cv[2] + .012), (.15, .115, .05), .03), cv), inclina(rbox((cv[0] - .115, cv[1] + .005, cv[2] + .005), (.11, .035, .022), .01), cv),
+       inclina(rbox((cv[0] + .115, cv[1] + .005, cv[2] + .005), (.11, .035, .022), .01), cv), inclina(rbox((cv[0], cv[1] - .11, cv[2] + .005), (.04, .12, .022), .01), cv), seg((.37, .915, .45), (.37, .85, .64), .032, 16))
+    PI('i_volante__2', 'alu', inclina(rbox((cv[0], cv[1], cv[2] - .015), (.045, .04, .006), .002), cv), inclina(rbox((cv[0] - .105, cv[1] + .005, cv[2] - .008), (.05, .022, .006), .002), cv), inclina(rbox((cv[0] + .105, cv[1] + .005, cv[2] - .008), (.05, .022, .006), .002), cv))
+    PI('i_volante__3', 'plastic', seg((.34, .90, .52), (.20, .93, .50), .009, 8), seg((.40, .90, .52), (.54, .93, .50), .009, 8))
+    PI('i_pedales', 'alu', rbox((.30, .40, .80), (.075, .085, .02), .008, rot=R(35)), rbox((.44, .385, .80), (.05, .14, .02), .008, rot=R(35)))
+    PI('i_pedales__2', 'plastic', seg((.30, .43, .82), (.30, .62, .90), .009, 8), seg((.44, .44, .82), (.44, .60, .90), .008, 8), rbox((.16, .40, .82), (.07, .16, .03), .01, rot=R(30)))
+    # consola
+    PI('i_consola', 'plastic2', rbox((0, .64, .515), (.29, .26, .15), .04, rot=R(-18)), rbox((0, .47, .14), (.28, .27, .72), .04), rbox((0, .47, -.34), (.26, .27, .36), .04))
+    PI('i_consola__2', 'leather', rbox((0, .64, -.25), (.235, .07, .38), .03))
+    PI('i_consola__3', 'screen', rbox((0, .608, .25), (.24, .008, .36), .003))
+    PI('i_palanca', 'leather', rbox((.05, .70, .30), (.052, .075, .06), .022), cyl((.05, .645, .30), .011, .07, 'y', 10))
+    PI('i_palanca__2', 'alu', rbox((.05, .6135, .30), (.10, .006, .19), .002), rbox((.05, .742, .30), (.03, .006, .04), .002))
+    PI('i_portavasos', 'alu', *[torus(.04, .005, major_sections=24, minor_sections=6).apply_transform(rotation_matrix(np.pi / 2, [1, 0, 0])).apply_translation((-.068, .614, z)) for z in (.335, .235)])
+    PI('i_portavasos__2', 'hose', *[cyl((-.068, .606, z), .037, .012, 'y', 20) for z in (.335, .235)])
+    # asientos
+    def asiento(x, z):
+        cuerpo = [rbox((x, .445, z), (.34, .12, .50), .05), rbox((x, .805, z - .305), (.32, .58, .10), .045, rot=R(-14)), rbox((x, 1.19, z - .405), (.25, .17, .10), .045, rot=R(-10))]
+        lados = [rbox((x + d * .205, .475, z), (.085, .15, .49), .04) for d in (-1, 1)] + [rbox((x + d * .19, .78, z - .285), (.085, .50, .12), .04, rot=R(-14)) for d in (-1, 1)]
+        base = [rbox((x, .345, z - .02), (.47, .07, .52), .02), rbox((x + .245 * (1 if x > 0 else -1), .43, z - .22), (.035, .16, .2), .012)]
+        postes = [seg((x + d * .06, 1.07, z - .385), (x + d * .06, 1.13, z - .395), .007, 8) for d in (-1, 1)]
+        return cuerpo, lados, base, postes
+    for x, nm in ((.37, 'izq'), (-.37, 'der')):
+        c, l, bs, po = asiento(x, -.02)
+        PI(f'i_asiento_{nm}', 'seat', *c); PI(f'i_asiento_{nm}__2', 'leather', *l); PI(f'i_asiento_{nm}__3', 'plastic', *bs); PI(f'i_asiento_{nm}__4', 'alu', *po)
+    PI('i_asiento_tras', 'seat', rbox((.42, .445, -.94), (.48, .13, .50), .05), rbox((-.42, .445, -.94), (.48, .13, .50), .05), rbox((.42, .80, -1.245), (.48, .58, .11), .045, rot=R(-20)), rbox((-.42, .80, -1.245), (.48, .58, .11), .045, rot=R(-20)),
+       rbox((.42, 1.15, -1.375), (.24, .14, .09), .04, rot=R(-16)), rbox((-.42, 1.15, -1.375), (.24, .14, .09), .04, rot=R(-16)), rbox((0, 1.12, -1.365), (.2, .09, .08), .035, rot=R(-16)))
+    PI('i_asiento_tras__2', 'leather', rbox((0, .44, -.94), (.36, .12, .50), .05), rbox((0, .79, -1.24), (.36, .56, .11), .04, rot=R(-20)), *[rbox((d * .69, .46, -.94), (.06, .15, .50), .03) for d in (-1, 1)], *[rbox((d * .69, .80, -1.245), (.06, .58, .12), .03, rot=R(-20)) for d in (-1, 1)])
+    PI('i_repisa', 'plastic2', rbox((0, 1.005, -1.63), (1.30, .03, .46), .012))
+    PI('i_repisa__2', 'hose', cyl((.42, 1.022, -1.63), .085, .006, 'y', 24), cyl((-.42, 1.022, -1.63), .085, .006, 'y', 24))
+    # puertas y postes
     for sgn, lado in ((1, 'izq'), (-1, 'der')):
-        A(f'i_tapiceria_del_{lado}', join(rbox((sgn * .80, .66, .42), (.035, .62, 1.02), .015), rbox((sgn * .765, .66, .35), (.06, .06, .5), .02)), 'plastic2')
-        A(f'i_tapiceria_tras_{lado}', join(rbox((sgn * .80, .66, -.64), (.035, .62, .86), .015), rbox((sgn * .765, .66, -.6), (.06, .06, .4), .02)), 'plastic2')
-        A(f'i_pilar_{lado}', rbox((sgn * .78, .80, -.15), (.04, .95, .10), .015), 'plastic2')
-    A('i_pedales', join(rbox((.30, .40, .80), (.07, .09, .02), .008, rot=(35, [1, 0, 0])), rbox((.43, .38, .80), (.05, .13, .02), .008, rot=(35, [1, 0, 0]))), 'metal')
+        for pre, z0, ln in (('del', .42, 1.02), ('tras', -.64, .86)):
+            PI(f'i_tapiceria_{pre}_{lado}', 'plastic2', rbox((sgn * .815, .64, z0), (.03, .66, ln), .012), rbox((sgn * .79, .93, z0), (.05, .06, ln * .96), .02))
+            PI(f'i_tapiceria_{pre}_{lado}__2', 'leather', rbox((sgn * .765, .70, z0 - ln * .08), (.085, .055, ln * .62), .022), rbox((sgn * .795, .45, z0), (.02, .16, ln * .7), .008))
+            PI(f'i_tapiceria_{pre}_{lado}__3', 'alu', rbox((sgn * .79, .835, z0 + ln * .18), (.014, .022, .11), .006))
+            PI(f'i_tapiceria_{pre}_{lado}__4', 'screen', rbox((sgn * .765, .7295, z0 + ln * .1), (.06, .006, .16 if pre == 'del' else .07), .002))
+            PI(f'i_tapiceria_{pre}_{lado}__5', 'hose', cyl((sgn * .798, .50, z0 + ln * .33), .075, .01, 'x', 22))
+        PI(f'i_pilar_{lado}', 'plastic2', rbox((sgn * .80, .82, -.16), (.05, 1.0, .12), .018))
+        PI(f'i_pilar_{lado}__2', 'hose', seg((sgn * .775, 1.25, -.16), (sgn * .60, .50, -.24), .012, 6))
     return o
 
-MATS = {'plasticu': ((.085, .085, .09), 0, .62), 'dark2': ((.06, .06, .065), .2, .7),
+MATS = {'trimdash': ((.30, .30, .32), .8, .3),
+        'plasticu': ((.085, .085, .09), 0, .62), 'dark2': ((.06, .06, .065), .2, .7),
         'alu': ((.70, .71, .73), .85, .38), 'orange': ((.95, .42, .05), 0, .5), 'yellow': ((.95, .78, .08), 0, .45), 'label': ((.9, .9, .88), 0, .6), 'hose': ((.02, .02, .022), 0, .62), 'body': ((.9, .9, .88), .3, .4),
         'metal': ((.62, .63, .65), .9, .35), 'red': ((.55, .03, .03), .3, .4), 'spring': ((.08, .08, .09), .6, .5), 'dark': ((.03, .03, .035), 0, .9),
-        'plastic': ((.035, .035, .038), 0, .48), 'plastic2': ((.16, .16, .17), 0, .6), 'steel': ((.32, .32, .33), .8, .5), 'engine': ((.05, .05, .055), .25, .42),
-        'white': ((.82, .83, .78), 0, .3), 'blue': ((.05, .2, .7), 0, .4), 'carpet': ((.09, .09, .095), 0, .95), 'screen': ((.01, .01, .012), 0, .12),
-        'leather': ((.05, .05, .055), 0, .45), 'seat': ((.21, .21, .22), 0, .8)}
+        'plastic': ((.035, .035, .038), 0, .48), 'plastic2': ((.075, .075, .08), 0, .55), 'steel': ((.32, .32, .33), .8, .5), 'engine': ((.05, .05, .055), .25, .42),
+        'white': ((.82, .83, .78), 0, .3), 'blue': ((.05, .2, .7), 0, .4), 'carpet': ((.04, .04, .043), 0, .95), 'screen': ((.01, .01, .012), 0, .12),
+        'leather': ((.04, .04, .043), 0, .42), 'seat': ((.105, .105, .11), 0, .85)}

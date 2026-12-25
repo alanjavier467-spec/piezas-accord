@@ -15,7 +15,7 @@ const OCULTO = {
   mot: n => /^(i_|casco_motor)/.test(n),
   int: n => /^(m_|x_bahia|techo$|parabrisas$|medallon$|vidrio_|aleta_|casco_cabina|antena$|cubretablero$)/.test(n)
 };
-const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [0.7, 0.62, 4.6, 0, 0.7, -0.15] };  // azimut, polar, distancia, objetivo
+const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [2.8, 0.6, 4.0, 0, 0.72, 0.0] };  // azimut, polar, distancia, objetivo
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export async function mount(root, api) {
@@ -39,7 +39,7 @@ export async function mount(root, api) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; pm.dispose();
-  scene.add(new THREE.HemisphereLight(0x000000, 0xffffff, 1.6));   // luz desde el piso: alumbra lo de abajo del carro
+  scene.add(new THREE.HemisphereLight(0x000000, 0xffffff, 0.8));   // luz desde el piso: alumbra lo de abajo del carro
   const cam = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
   const ctl = new OrbitControls(cam, canvas);
   ctl.enablePan = false; ctl.enableDamping = true; ctl.dampingFactor = 0.09; ctl.rotateSpeed = 0.75; ctl.zoomSpeed = 0.8;
@@ -164,7 +164,7 @@ export async function mount(root, api) {
   let listaGlobos = [];
   function armaGlobos() {
     globos.innerHTML = ''; listaGlobos = [];
-    const nv = nivel(); if (!nv && (st.modo === 'ext' || (st.modo === 'mot' && !st.nombres))) return; if (nv && nv.mas) return;
+    const nv = nivel(); if (!nv && (st.modo === 'ext' || (st.modo !== 'ext' && !st.nombres))) return; if (nv && nv.mas) return;
     hijos(nv).forEach(n => { if (n.mas) return; const b = document.createElement('button'); b.className = 'x3-globo' + (dispDentro(n) ? ' av' : '') + (st.sel && st.sel.id === n.id ? ' on' : '') + (!nv ? ' pin' : '');
       b.innerHTML = (nv ? '<i></i>' : '') + `<span>${esc(n.l)}</span>`; b.dataset.nodo = n.id; if (nv) ponMini(b.firstChild, n); globos.appendChild(b); listaGlobos.push({ el: b, p: ancla(n), n }) });
   }
@@ -216,7 +216,7 @@ export async function mount(root, api) {
     hoja.querySelectorAll('[data-mini]').forEach(el => { const it = api.byK(el.dataset.mini); if (it) miniDe(it).then(u => { if (u && el.isConnected) { el.style.backgroundImage = `url("${u}")`; el.classList.add('con') } }) });
     hoja.querySelectorAll('[data-nodo-mini]').forEach(el => { const k = el.dataset.nodoMini ? hijos(nivel()).find(x => x.id === el.dataset.nodoMini) : st.sel; if (k) ponMini(el, k) });
   }
-  function todo() { visibles(); pintaMigas(); armaGlobos(); pintaHoja(); root.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', b.dataset.modo === st.modo)); $('.x3-colores').hidden = st.modo !== 'ext' || !!st.ruta.length; const ba = $('.x3-abajo'); ba.hidden = st.modo !== 'ext'; ba.textContent = deAbajo() ? 'Ver por arriba' : 'Ver por debajo'; const bn = $('.x3-nombres'); bn.hidden = st.modo !== 'mot' || !!st.ruta.length; bn.textContent = st.nombres ? 'Quitar nombres' : 'Ver nombres'; pinta() }
+  function todo() { visibles(); pintaMigas(); armaGlobos(); pintaHoja(); root.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', b.dataset.modo === st.modo)); $('.x3-colores').hidden = st.modo !== 'ext' || !!st.ruta.length; const ba = $('.x3-abajo'); ba.hidden = st.modo !== 'ext'; ba.textContent = deAbajo() ? 'Ver por arriba' : 'Ver por debajo'; const bn = $('.x3-nombres'); bn.hidden = st.modo === 'ext' || !!st.ruta.length; bn.textContent = st.nombres ? 'Quitar nombres' : 'Ver nombres'; pinta() }
 
   // ---------- acciones ----------
   function elige(n) { st.sel = n; st.paso = 'elige'; st.pieza = null; resalta(n); enfoca(n, !!nivel()); $('.x3-ayuda').hidden = true; todo() }

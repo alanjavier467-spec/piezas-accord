@@ -338,7 +338,6 @@ def interior():
             N('tablero_molduras', 'Molduras y paneles (lado del conductor)', p=P(121, [5, 6, 7, 8, 9, 10, 15, 16, 14, 11, 13]), a=(.4, .9, .7)),
             N('tablero_molduras_p', 'Molduras y paneles (lado del pasajero)', p=P(122, [3, 4, 5, 6, 7, 2]), a=(-.4, .9, .7)),
             N('guantera', 'Guantera', m='i_guantera', p=P(122, [8, 1, 9, 10]), a=(-.4, .72, .62)),
-            N('ventilas', 'Salidas de aire y rejillas', p=P(121, [19]) + P(122, [11, 12]) + P(120, [4, 8, 9, 6, 7]), a=(0, .92, .68)),
             N('usb', 'Puertos USB, toma de corriente y luz ambiental', p=P(121, [1, 2, 3, 4]) + P(61, [9]), a=(0, .7, .55)),
             N('bolsa_pasajero', 'Bolsas de aire (pasajero y rodillas)', p=P(120, [10, 11, 12]) + P(70, [3, 4]), a=(-.4, .95, .7)),
             N('detras_tablero', 'Detrás del tablero', a=(0, .8, .9), k=[
@@ -363,13 +362,18 @@ def interior():
             N('cluster_mica', 'Mica y visera', p=P(63, [2, 3]) + P(121, [5]), a=(.37, 1.02, .66))]),
         N('i_pantalla', 'Pantalla y estéreo', m='i_pantalla', p=P(44, [1]) + P(40, [2]), a=(0, 1.02, .6), k=[
             N('pantalla_partes', 'Soportes, carcasa y perilla', p=P(44, [2, 3, 5, 6]) + P(40, [3, 4]), a=(0, 1.0, .64)),
-            N('clima', 'Control del clima', p=P(41), a=(0, .82, .52)),
             N('interruptores', 'Botones (encendido, VSA, freno de mano)', p=P(71), a=(.2, .8, .5))]),
         N('i_consola', 'Consola central', m='i_consola', p=P(105, [30, 11, 29]), a=(0, .6, .05), k=[
-            N('palanca', 'Palanca de cambios', m='i_palanca', p=P(32), a=(0, .68, .3)),
             N('consola_paneles', 'Paneles y molduras de la consola', p=P(105, [10, 12, 13, 14, 22, 24, 27, 19]), a=(0, .6, .1)),
-            N('consola_partes', 'Portavasos, charola y descansabrazos', p=P(105, [9, 21, 23, 28, 17, 20, 7, 8, 26, 1, 2]), a=(0, .62, -.1)),
+            N('consola_partes', 'Charola, descansabrazos y tomas', p=P(105, [21, 23, 28, 17, 20, 7, 8, 26, 1, 2]), a=(0, .62, -.1)),
             N('srs', 'Unidad SRS y Gateway', p=P(70, [3]) + P(46, [8, 9]), a=(0, .4, .2))]),
+        N('ventilas', 'Salidas de aire (ventilas)', m='i_ventilas', p=P(121, [19]) + P(122, [11, 12]) + P(120, [4, 8, 9, 6, 7]), a=(0, .92, .60)),
+        N('clima', 'Control del clima', m='i_clima', p=P(41), a=(0, .82, .57)),
+        N('palanca', 'Palanca de cambios', m='i_palanca', p=P(32), a=(.05, .72, .3)),
+        N('i_portavasos', 'Portavasos', m='i_portavasos', p=P(105, [9]), a=(-.068, .63, .28)),
+        N('i_tapetes', 'Tapetes', m='i_tapetes', p=P(108, [6]), a=(.4, .32, .38), k=[
+            N('sujetadores_tapete', 'Sujetadores del tapete', p=P(108, [11, 12, 13, 14], chicas=True), a=(.37, .3, .3))]),
+        N('i_repisa', 'Repisa trasera', m='i_repisa', ref='repisa'),
         N('i_asiento_izq', 'Asiento del conductor', m='i_asiento_izq', p=P(112, [7, 9, 3]), a=(.37, .6, -.05), k=[
             N('asiento_izq_partes', 'Cubiertas, guías y cabecera', p=P(112, no='forro|cabecera delantera'), a=(.37, .5, -.05)),
             N('asiento_izq_estructura', 'Estructura, motores e interruptores', p=P(114), a=(.37, .4, -.05)),
@@ -383,9 +387,8 @@ def interior():
             N('asiento_tras_estructura', 'Estructura, seguros y cables', p=P(128, [5, 29, 21, 22, 33, 34, 23, 35, 24, 26]), a=(0, .5, -1.1)),
             N('cinturones_tras', 'Cinturones traseros', p=P(131, [5, 6, 7, 8, 9]), a=(.5, .8, -1.1)),
             N('aislante_asiento', 'Aislante del asiento trasero', p=P(108, [3]), a=(0, .35, -.9))]),
-        N('i_alfombra', 'Alfombra y tapetes', m='i_piso', p=P(108, [4, 5, 6]), a=(0, .3, -.3), k=[
+        N('i_alfombra', 'Alfombra', m='i_piso', p=P(108, [4, 5]), a=(0, .3, -.3), k=[
             N('pedales', 'Pedales', m='i_pedales', p=P(28), a=(.37, .4, .72)),
-            N('sujetadores_tapete', 'Sujetadores del tapete', p=P(108, [11, 12, 13, 14], chicas=True), a=(.37, .3, .3)),
             N('arnes_piso', 'Arnés del piso', p=P(76, si='piso|trasero'), a=(0, .28, -.4))]),
         N('i_pilares', 'Molduras de pilares y postes', m=['i_pilar_izq', 'i_pilar_der'], p=P(125, [8, 15, 10, 17, 12, 18, 13, 19]), a=(.72, 1.0, -.15), k=[
             N('pilares_tapas', 'Tapas y vestiduras laterales', p=P(125, [6, 7, 9, 11, 14, 16, 20, 1]), a=(.72, .5, .6))]),

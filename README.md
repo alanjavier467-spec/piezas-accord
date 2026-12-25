@@ -77,7 +77,7 @@ x3d/mask.png                  dice qué parte de la pintura es carrocería (lo q
 - Las piezas que borres del catálogo desde la app dejan de salir en el carro solas.
 - **Crédito obligatorio del carro:** "2018 Honda Accord" por roflowhale (sketchfab.com/roflowhale), licencia Creative Commons Atribución 4.0, cortado en piezas y adaptado. El crédito sale debajo del visor; no hay que quitarlo.
 - La parte de abajo (cubiertas, escape, tanque, puentes) también está hecha a mano, pieza por pieza, y cada una se toca directo; el botón "Ver por debajo" voltea el carro.
-- El motor y el interior están hechos a mano (el escaneo solo trae el exterior). El motor sigue el acomodo real del Accord 1.5T: batería, caja del filtro y fusibles del lado del conductor; anticongelante, ABS y lavaparabrisas del lado del pasajero.
+- El motor y el interior están hechos a mano (el escaneo solo trae el exterior). El interior sigue el acomodo real: pantalla flotante, ventilas, tres perillas de clima, palanca y portavasos en la consola, asientos con cabeceras y tapicerías de puerta. El motor sigue el acomodo real del Accord 1.5T: batería, caja del filtro y fusibles del lado del conductor; anticongelante, ABS y lavaparabrisas del lado del pasajero.
 
 ## Instalar y ejecutar
 
