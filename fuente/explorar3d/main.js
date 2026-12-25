@@ -14,7 +14,7 @@ const OCULTO = {
   mot: n => /^(i_|casco_motor)/.test(n),
   int: n => /^(m_|x_bahia|techo$|parabrisas(__\d+)?$|medallon(__\d+)?$|vidrio_|aleta_|casco_cabina|antena$|cubretablero$)/.test(n)
 };
-const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [2.8, 0.6, 4.0, 0, 0.72, 0.0] };  // azimut, polar, distancia, objetivo
+const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [2.8, 0.6, 4.7, 0, 0.72, 0.0] };  // azimut, polar, distancia, objetivo
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export async function mount(root, api) {
@@ -77,7 +77,7 @@ export async function mount(root, api) {
   const conMascara = (m, vidrio) => { m.onBeforeCompile = sh => { sh.uniforms.uMask = UNI.uMask; sh.uniforms.uPaint = UNI.uPaint;
       sh.fragmentShader = 'uniform sampler2D uMask;\nuniform vec3 uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n float pm = texture2D( uMask, vMapUv ).r;\n' +
         (vidrio ? ' float lum = dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );\n float marco = smoothstep( 0.60, 0.85, lum );\n sampledDiffuseColor.rgb = mix( vec3( 0.035, 0.04, 0.045 ), mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.6 ) * uPaint, marco );\n'
-                : ' sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.6 ) * uPaint, pm );\n') + ' diffuseColor *= sampledDiffuseColor;\n#endif') };
+                : ' sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.82 ) * uPaint, pm );\n') + ' diffuseColor *= sampledDiffuseColor;\n#endif') };
     m.customProgramCacheKey = () => vidrio ? 'x3vidrio' : 'x3mascara'; return m };
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const src = o.material; let m;
@@ -86,6 +86,7 @@ export async function mount(root, api) {
     else if (src.name === 'trim') m = conMascara(new THREE.MeshStandardMaterial({ map: tex, metalness: 0.3, roughness: 0.4 }));
     else { m = src.clone(); if (src.name === 'x_body') m.color.copy(paint) }
     if (o.name === 'cofre') m.side = THREE.DoubleSide;
+    if (src.name === 'dark') { m.color.setRGB(0.048, 0.05, 0.055); m.roughness = 0.7 }   // la estructura de adentro: gris muy oscuro con algo de relieve, no un negro plano
     m.userData.tipo = src.name; m.userData.color0 = m.color.clone(); o.material = m; M[o.name] = o;
   });
   // en equipos con memoria suficiente se cambia a la textura grande (más nítida de cerca)

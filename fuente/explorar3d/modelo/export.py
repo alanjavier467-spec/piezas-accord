@@ -65,6 +65,21 @@ GLASS = ('parabrisas', 'medallon', 'vidrio', 'aleta')
 def main(out):
     import os; outdir = os.path.dirname(os.path.abspath(out))
     V, UV, F, lab, _ = pickle.load(open('/home/claude/scan/out/cut.pkl', 'rb'))
+    # detrás de las ruedas traseras el escaneo trae una arruga en la fascia: se plancha solo esa zona
+    def plancha(V, sel_f, it=40):
+        key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+        Pw = V[first].copy(); fw = inv[F[sel_f]]
+        mov = np.zeros(len(Pw), bool); mov[np.unique(fw)] = True
+        # la orilla de la zona (vértices que también usa algún triángulo de fuera) se queda fija
+        mov[np.unique(inv[F[~sel_f]])] = False
+        e = np.concatenate([fw[:, [0, 1]], fw[:, [1, 2]], fw[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+        for _ in range(it):
+            acc = np.zeros_like(Pw); cnt = np.zeros(len(Pw)); np.add.at(acc, e[:, 0], Pw[e[:, 1]]); np.add.at(cnt, e[:, 0], 1)
+            m = mov & (cnt > 0); Pw[m] = 0.5 * Pw[m] + 0.5 * acc[m] / cnt[m][:, None]
+        return Pw[inv]
+    c3_ = V[F].mean(1)
+    selp = np.array([l.startswith(('fascia_tras', 'costado')) for l in lab]) & (c3_[:, 2] > -1.93) & (c3_[:, 2] < -1.62) & (c3_[:, 1] > 0.36) & (c3_[:, 1] < 0.74) & (np.abs(c3_[:, 0]) > 0.7)
+    V = plancha(V, selp)
     N = smooth_normals(V, F)
     # vidrios: el escaneo los trae con ondas; se alisan sus normales para que el reflejo salga parejo
     from scipy.spatial import cKDTree
@@ -99,6 +114,21 @@ def main(out):
     lam = np.zeros((R, R), np.uint8)
     for f in F[np.array([l.startswith(PAINT) for l in lab])]: cv2.fillConvexPoly(lam, P[f].astype(np.int32), 255)
     mk = reg / 255.0 * np.where(lam > 0, ss(40, 90), ss(85, 150))
+    # detrás de las ruedas traseras el escaneo trae una mancha negra (sombra) que parece hoyo: ahí todo se pinta, menos las rayas finas
+    c3 = V[F].mean(1)
+    zf = np.array([l.startswith(('costado', 'fascia_tras')) for l in lab]) & (c3[:, 2] > -1.97) & (c3[:, 2] < -1.60) & (c3[:, 1] > 0.33) & (c3[:, 1] < 0.78) & (np.abs(c3[:, 0]) > 0.6)
+    zona = np.zeros((R, R), np.uint8)
+    for f in F[zf]: cv2.fillConvexPoly(zona, P[f].astype(np.int32), 255)
+    # orilla del arco de rueda: triángulos de lámina que quedaron dentro del radio de la tolva y venían en blanco
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1)[:, None] + 1e-12
+    zt = np.array([l.startswith('tolva') for l in lab]) & (np.abs(c3[:, 0]) > 0.87) & (np.abs(fn[:, 0]) > 0.6)
+    orilla = np.zeros((R, R), np.uint8)
+    for f in F[zt]: cv2.fillConvexPoly(orilla, P[f].astype(np.int32), 255)
+    print('orilla de arco', int(zt.sum()))
+    osc = (lum < 90).astype(np.uint8); kk = max(3, int(R / 2048 * 9)) | 1
+    fino = osc & (1 - cv2.morphologyEx(osc, cv2.MORPH_OPEN, np.ones((kk, kk), np.uint8)))
+    fino = cv2.GaussianBlur(fino.astype(np.float32), (0, 0), 1.0)
+    mk = np.where(zona > 0, reg / 255.0 * (1 - np.clip(fino * 1.5, 0, 1)), mk)
     cv2.imwrite(outdir + '/mask.png', (mk * 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
     m_paint = g.mat('paint', rough=0.35, metal=0.3)
     m_trim = g.mat('trim', rough=0.5)
@@ -135,23 +165,26 @@ def main(out):
                 sig = [x for x in nxt.get(c, []) if x not in usados]
                 if not sig: break
                 c = sig[0]; usados.add(c); lz.append(c)
-            if len(lz) > 30: lazos.append(lz)
+            if len(lz) > 5: lazos.append(lz)
         VV = []; FF = []; NN = []; base_ = 0
         for lz in lazos:
             p = V[first[lz]].copy(); n_ = N[first[lz]].copy()
-            L = np.linalg.norm(np.roll(p, -1, 0) - p, axis=1).sum()
-            if L < 0.5: continue
+            cerr = np.linalg.norm(p[0] - p[-1]) < 0.03
+            L = np.linalg.norm(np.roll(p, -1, 0) - p, axis=1).sum() if cerr else np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
+            if L < (0.5 if cerr else 0.08): continue
             # se remuestrea parejo cada 1.2 cm y se suaviza para que la tira no herede los dientes
-            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[p, p[:1]], axis=0), axis=1))]
-            pp = np.r_[p, p[:1]]; nn = np.r_[n_, n_[:1]]; t = np.arange(0, L, 0.012)
+            pp = np.r_[p, p[:1]] if cerr else p; nn = np.r_[n_, n_[:1]] if cerr else n_
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pp, axis=0), axis=1))]; t = np.arange(0, L, 0.012)
             p = np.stack([np.interp(t, d, pp[:, k]) for k in range(3)], 1); n_ = np.stack([np.interp(t, d, nn[:, k]) for k in range(3)], 1)
-            p = suave(p, 10); n_ = suave(n_, 40); n_ /= np.linalg.norm(n_, axis=1)[:, None] + 1e-12
-            tg = np.roll(p, -1, 0) - np.roll(p, 1, 0); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
+            p = suave(p, 10, cerr); n_ = suave(n_, 40, cerr); n_ /= np.linalg.norm(n_, axis=1)[:, None] + 1e-12
+            tg = np.roll(p, -1, 0) - np.roll(p, 1, 0)
+            if not cerr: tg[0] = p[1] - p[0]; tg[-1] = p[-1] - p[-2]
+            tg = tg.copy(); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
             sd = np.cross(tg, n_); sd /= np.linalg.norm(sd, axis=1)[:, None] + 1e-12
             w = 0.017 if nm.startswith(('parabrisas', 'medallon')) else 0.014
             k = len(p); q = p + n_ * 0.006
             VV += [q - sd * w, q + sd * w, q + n_ * 0.004]; NN += [n_, n_, n_]
-            i = np.arange(k); j = (i + 1) % k
+            i = np.arange(k if cerr else k - 1); j = (i + 1) % k
             A = base_ + i; B = base_ + k + i; C = base_ + 2 * k + i; A2 = base_ + j; B2 = base_ + k + j; C2 = base_ + 2 * k + j
             FF += [np.stack([A, C, A2], 1), np.stack([C, C2, A2], 1), np.stack([C, B, C2], 1), np.stack([B, B2, C2], 1)]
             base_ += 3 * k
