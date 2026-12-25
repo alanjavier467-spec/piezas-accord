@@ -5,7 +5,13 @@
   "scripts": {
     "build": "python3 fuente/build_repo.py",
     "serve": "python3 -m http.server 8767",
-    "test": "node pruebas/prueba.js"
+    "test": "node pruebas/prueba.js",
+    "build3d": "esbuild fuente/explorar3d/main.js --bundle --format=esm --minify --loader:.css=text --target=es2019 --outfile=x3d/explorar3d.js && python3 fuente/explorar3d/capas.py && python3 fuente/build_repo.py",
+    "test3d": "node pruebas/explorar3d.js"
   },
-  "devDependencies": { "playwright": "^1.47.0" }
+  "devDependencies": {
+    "playwright": "^1.47.0",
+    "three": "^0.170.0",
+    "esbuild": "^0.24.0"
+  }
 }

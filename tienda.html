@@ -154,28 +154,6 @@ dl.meta dt{color:var(--muted)}dl.meta dd{margin:0}
 .vers{display:grid;gap:6px;font-size:13px}
 .vers div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:6px 0}
 .mtop{display:none}
-.carwrap{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:12px}
-.carsvg{width:100%;height:auto;display:block}
-.hot{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:var(--lime);box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;padding:0}
-.hot b{color:var(--green);font-size:12px;line-height:1;font-weight:800}
-.carbox{position:relative}
-.zc b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--lime);color:var(--green);font-size:10.5px;margin-right:6px}
-.zc[aria-pressed="true"] b{background:#fff}
-.hot.on{background:#fff;outline:3px solid var(--lime)}
-.hot span{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--green);color:#fff;font-size:12px;white-space:nowrap;padding:4px 8px;border-radius:6px}
-.hot:hover span,.hot.on span{display:block}
-.hot:hover{transform:translate(-50%,-50%) scale(1.15)}
-.seclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.secbtn{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
-.secbtn span{font-size:12.5px;color:var(--muted);white-space:nowrap}.secbtn em{color:var(--green);font-style:normal;font-weight:700}
-.back{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px 0;font-size:14px}
-.dimgs{display:grid;gap:10px}.dimgs img{width:100%;background:#fff;border:1px solid var(--line);border-radius:12px}
-.plist{display:grid;gap:6px}
-.pl{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
-.pl .ref{font-weight:700;color:var(--green)}.pl .nm small{display:block;font-family:ui-monospace,monospace;color:var(--muted);font-size:11.5px;margin-top:2px}
-.pl .stt{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
-.pl .stt.av{background:var(--green);color:#fff}.pl .stt.no{background:#eee;color:#888}.pl .stt.rev{background:#f6efd9;color:#8a6d1a}
-@media (max-width:900px){.hot{width:20px;height:20px;border-width:2px}.hot b{font-size:10px}.hot:hover span{display:none}.hot.on span{display:block}}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:30px;align-items:stretch}
 .caro{min-width:0;display:flex;flex-direction:column}
 .caro .track{flex:1;align-items:stretch}
@@ -394,7 +372,7 @@ const COL={NH731P:{l:'Negro cristal',h:'#141414'},NH883P:{l:'Blanco platino',h:'
 const COLO=Object.keys(COL);const colOf=s=>{const m=String(s).match(/\*([A-Z0-9]+)\*/);return m&&COL[m[1]]?m[1]:null};
 const gName=s=>String(s||'').replace(/\s*\([^)]*\)\s*\*[A-Z0-9]+\*/,'').replace(/\s*\*[A-Z0-9]+\*\s*\([^)]*\)/,'').replace(/\s*\*[A-Z0-9]+\*/,'').trim();
 const dotsHTML=it=>it.vars?`<span class="cdots">${it.vars.map(v=>`<i title="${esc(COL[v.col].l)}${v.ex==='no'?' (no disponible)':''}" class="${v.ex==='no'?'off':''}" style="background:${COL[v.col].h}"></i>`).join('')}</span>`:'';
-const st={zone:'',dsec:null,carf:'',sort:'top',q:'',cat:'',sec:'',ver:LSg('tuAccord',''),stock:false,promo:false,limit:24,route:'inicio',pay:'Cotización'};
+const st={carf:'',sort:'top',q:'',cat:'',sec:'',ver:LSg('tuAccord',''),stock:false,promo:false,limit:24,route:'inicio',pay:'Cotización'};
 let Q=LSg('cotizacion',[]);// [{k,qty}]
 const bundles={};const bundle=i=>bundles[i]||(bundles[i]=fetch('p/'+i+'.json').then(r=>r.json()).catch(()=>({})));
 const thumbs={};const thumb=id=>thumbs[id]||(thumbs[id]=getDoc(doc(fs,'fotos',id)).then(d=>d.exists()?d.data().thumb:null).catch(()=>null));
@@ -405,7 +383,7 @@ const hook=root=>root.querySelectorAll('img[data-k],img[data-f]').forEach(i=>io.
 const waNum=()=>{let w=String(INV.wa||'').replace(/\D/g,'');if(!w||w==='6142637975')w='6142737975';return w.length===10?'52'+w:w};
 const waLink=t=>'https://wa.me/'+waNum()+'?text='+encodeURIComponent(t);
 // botón 💬 de quejas y sugerencias (abajo a la izquierda); en el teléfono se sube para no tapar las pestañas
-Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261219-1942',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
+Quejas.init({fs,addDoc,collection,donde:'tienda',ver:'20261225-1237',wa:()=>waNum(),seccion:()=>(location.hash||'#inicio').slice(0,80),
   quien:()=>CLI?{rol:'cliente',nombre:CLI.name||'',tel:CLI.tel||'',uid:CLI.uid}:ME?{rol:STAFF?'vendedor':'visitante',uid:ME.uid}:{rol:'visitante'}});
 {const mq=matchMedia('(max-width:900px)');const f=()=>Quejas.pinta({up:mq.matches});f();mq.addEventListener&&mq.addEventListener('change',f)}
 const numFor=(it,v)=>{if(it.x)return it.pn;if(v&&it.y&&it.y[v])return it.y[v];return it.pn};
@@ -572,48 +550,17 @@ function vPriv(){const N=esc(INV.nombre||'Rey del Norte Autopartes'),D=esc(INV.d
    <h3>6. Cuánto tiempo los guardamos</h3><p>Mientras tengas tu cuenta. Si pides borrarla, eliminamos tus datos de cuenta, salvo los registros de venta que la ley fiscal nos obliga a conservar.</p>
    <h3>7. Cambios a este aviso</h3><p>Si cambia algo, lo publicaremos en esta misma página con la nueva fecha.</p>
    <p style="color:var(--muted);font-size:13px">Si consideras que tus derechos no fueron atendidos, puedes acudir a la autoridad en materia de protección de datos personales (Secretaría Anticorrupción y Buen Gobierno).</p></div>`}
-// ---- explorar el Accord por diagramas ----
-const dcache={};const diagrams=i=>dcache[i]||(dcache[i]=fetch('d/'+i+'.json').then(r=>r.json()).catch(()=>[]));
-const ZONES=[
- {id:'cofre',l:'Cofre',x:273,y:153,s:[4]},
- {id:'motor',l:'Motor',x:242,y:196,cat:'Motor',extra:[60,65,66,1,2,42,47,77,99,101]},
- {id:'faro',l:'Faros',x:134,y:206,s:[57,51]},
- {id:'defdel',l:'Defensa delantera',x:107,y:273,s:[109,111,64]},
- {id:'parabrisas',l:'Parabrisas y limpiadores',x:380,y:116,s:[13,52,75]},
- {id:'salp',l:'Salpicadera',x:337,y:205,s:[11]},
- {id:'espejo',l:'Espejos',x:424,y:168,s:[123]},
- {id:'pdel',l:'Puerta delantera',x:500,y:228,s:[8,9,10,110]},
- {id:'ptra',l:'Puerta trasera',x:654,y:228,s:[15,16,17,127]},
- {id:'interior',l:'Interior',x:576,y:124,cat:'Interior',excl:[109,111,123,126,133,124,107]},
- {id:'medallon',l:'Medallón',x:756,y:119,s:[18]},
- {id:'cajuela',l:'Cajuela',x:866,y:163,s:[19,56,129]},
- {id:'calavera',l:'Calaveras',x:939,y:180,s:[72]},
- {id:'deftra',l:'Defensa trasera',x:969,y:279,s:[126,133]},
- {id:'rdel',l:'Rin, freno y suspensión delantera',x:265,y:301,s:[35,23,25,26,24,21]},
- {id:'rtra',l:'Rin, freno y suspensión trasera',x:791,y:301,s:[35,29,30,31]},
- {id:'tanque',l:'Tanque y escape',x:908,y:226,s:[53,54,55,50,84]},
- {id:'trans',l:'Transmisión',x:364,y:280,cat:'Transmisión automática',extra:[32]},
- {id:'elec',l:'Sistema eléctrico',x:704,y:316,cat:'Sistema eléctrico',excl:[50,51,52,53,54,55,56,57,72,75,64]},
-];
-const zoneSecs=z=>{let a=z.s?z.s.slice():[];if(z.cat)a=SECS.filter(s=>s.cat.split(' / ')[0]===z.cat&&!(z.excl||[]).includes(s.i)).map(s=>s.i).concat(z.extra||[]);return [...new Set(a)].filter(i=>SECS[i])};
-const CAR_SVG=`<img class="carsvg" src="accord-explorar.webp" width="1024" height="378" alt="Honda Accord: toca una zona">`;
-function vAccord(){const z=ZONES.find(x=>x.id===st.zone);
-  view.innerHTML=`<div class="kicker">Explora tu Accord</div><h2 class="big">Toca una parte del carro</h2>
-   <p style="margin:-8px 0 14px;color:var(--muted)">Verás los diagramas originales de Honda con cada pieza numerada y si la tenemos disponible.</p>
-   <div class="carwrap"><div class="carbox">${CAR_SVG}${ZONES.map((o,n)=>`<button class="hot ${st.zone===o.id?'on':''}" style="left:${o.x/10}%;top:${o.y/4}%" data-zone="${o.id}" aria-label="${esc(o.l)}"><b>${n+1}</b><span>${esc(o.l)}</span></button>`).join('')}</div></div>
-   <div class="chips">${ZONES.map((o,n)=>`<button class="chip zc" data-zone="${o.id}" aria-pressed="${st.zone===o.id}"><b>${n+1}</b>${esc(o.l)}</button>`).join('')}</div>
-   <div id="zonebox">${z?zoneHTML(z):'<div class="note">Elige una zona en el dibujo o en los botones de arriba.</div>'}</div>`;
-  if(z&&st.dsec!=null)loadDsec()}
-function zoneHTML(z){const ss=zoneSecs(z);
-  if(st.dsec!=null&&ss.includes(st.dsec))return dsecHTML(st.dsec,z);
-  return `<h3 style="font-size:22px;margin:18px 0 8px">${esc(z.l)}</h3><div class="seclist">${ss.map(i=>{const its=ALL.filter(it=>it.s===i);const av=its.filter(it=>it.ex==='av').length;
-    return `<button class="secbtn" data-dsec="${i}"><b>${esc(SECS[i].es)}</b><span>${its.length} piezas${av?` · <em>${av} disponible${av>1?'s':''}</em>`:''} ›</span></button>`}).join('')}</div>`}
-function dsecHTML(i,z){const its=ALL.filter(it=>it.s===i).sort((a,b)=>(parseInt(a.ref)||999)-(parseInt(b.ref)||999));
-  return `<button class="back" data-dsec="">‹ ${esc(z.l)}</button><h3 style="font-size:22px;margin:8px 0">${esc(SECS[i].es)}</h3>
-   <div id="dimgs" class="dimgs"><p style="color:var(--muted)">Cargando diagrama…</p></div>
-   <p style="font-size:13px;color:var(--muted);margin:6px 0 10px"># = número en el diagrama. Toca una pieza para verla.</p>
-   <div class="plist">${its.map(it=>`<button class="pl" data-det="${esc(it.k)}"><span class="ref">#${esc(it.ref)}</span><span class="nm">${esc(it.es)}<small>${esc(numFor(it,st.ver))}</small></span><span class="stt ${it.ex}">${it.ex==='av'?'Disponible':it.ex==='no'?'No disponible':'Por confirmar'}</span></button>`).join('')}</div>`}
-function loadDsec(){const i=st.dsec;diagrams(i).then(ds=>{const el=$('#dimgs');if(!el||st.dsec!==i)return;el.innerHTML=ds.length?ds.map(u=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Diagrama de ${esc(SECS[i].es)}"></a>`).join(''):'<p style="color:var(--muted)">Sin diagrama.</p>'})}
+// ---- Explorar el Accord en 3D ----
+// El carro 3D vive en x3d/explorar3d.js (se arma con "npm run build3d" desde fuente/explorar3d/) y solo se descarga al entrar aquí.
+// x3d/capas.json dice qué pieza del catálogo es cada parte del carro y qué hay detrás (se arma con fuente/explorar3d/capas.py).
+let X3D=null,X3DEL=null,X3DP=null;
+function vAccord(){
+  view.innerHTML=`<div class="kicker">Explora tu Accord · 2018 Sport 1.5T</div><div id="x3dbox"></div>`;
+  const box=$('#x3dbox');
+  if(X3DEL){box.replaceWith(X3DEL);if(X3D)X3D.refresh();return}
+  X3DEL=box;X3DP=X3DP||import('./x3d/explorar3d.js?v=468d819e25');
+  X3DP.then(m=>m.mount(X3DEL,{base:'./x3d/',ver:'468d819e25',byK,inQ,toggleQ,openDet,money,bundle,thumb,waLink})).then(v=>{X3D=v})
+    .catch(e=>{console.error(e);X3DP=null;if(X3DEL)X3DEL.innerHTML='<div class="empty"><b>No se pudo abrir el carro en 3D.</b><br>Revisa tu internet y vuelve a entrar, o <a href="#inicio" style="color:var(--green);font-weight:600">busca tu pieza en el catálogo</a>.</div>';X3DEL=null})}
 // ---- cuentas ----
 function acctLabel(){document.querySelectorAll('.acctbtn').forEach(b=>{b.textContent=CLI?(b.closest('.mtop')?'👤':'👤 '+(CLI.name||CLI.user)):STAFF?'Volver a mi app':(b.closest('.mtop')?'👤':'Iniciar sesión / Registrarse')})}
 function openAcct(tab){if(CLI){location.hash='#cuenta';return}if(STAFF){location.href='index.html';return}
@@ -733,8 +680,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-swa
   if('close' in d){history.back();return}
   if(d.gal){GAL.i+=(+d.gal);showGal();return}
   if(d.galj!=null){GAL.i=+d.galj;showGal();return}
-  if(d.zone){st.zone=d.zone;st.dsec=null;render();setTimeout(()=>{const b=$('#zonebox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},30);return}
-  if('dsec' in d){st.dsec=d.dsec===''?null:+d.dsec;render();setTimeout(()=>{const b=$('#zonebox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},30);return}
   if(d.caro){CPAUSE[d.caro]=Date.now()+6000;caroStep(d.caro,+d.dir);return}
   if('carf' in d){st.carf=d.carf;st.limit=24;render();setTimeout(()=>{const g=$('#catalogo');if(g)g.scrollIntoView({behavior:'smooth'})},30);return}
   if('cat' in d){st.cat=d.cat;st.sec='';st.limit=24;render();return}
@@ -752,7 +697,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('popstate',e=>{if(!modal.hidden&&!(history.state&&history.state.det))closeDet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)history.back()});
 // ---- si el navegador guardó una versión vieja de la página, se actualiza sola ----
-const TV='20261219-1942';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
+const TV='20261225-1237';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
 // ---- carga ----
 // arma el catálogo a partir del documento público (se vuelve a llamar si el documento cambia)
 function applyInv(snap,dj){const SNAP=!!(snap&&snap.exists());INV=Object.assign({wa:'6142737975',items:[],xs:[]},SNAP?snap.data():{});

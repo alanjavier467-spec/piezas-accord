@@ -48,13 +48,33 @@ fuente/                  ← AQUÍ se hacen los cambios
   build.py               script viejo, ya no se usa
 data.json                catálogo: 144 secciones y miles de piezas (número de parte, nombre en español e inglés, años)
 p/0.json … p/143.json    dibujos del despiece por sección (para tarjetas y detalle)
-d/0.json … d/143.json    diagramas grandes con números (Explorar el Accord)
+d/0.json … d/143.json    diagramas grandes con números
+x3d/                     Explorar el Accord en 3D (carro, mapa de piezas y programa ya armados)
 logo-trio.png, logo-trio-sm.png, mini-accord.png, icon-192.png, icon-512.png   imágenes e íconos
 lote.json, import.json   ejemplos de lotes de carga de inventario (formato en docs/LOTES.md)
 docs/                    base de datos, permisos y lotes
 pruebas/                 prueba automática sin internet (Firebase simulado)
 index.html, tienda.html, sw.js, firestore.rules, version.json   ← SE GENERAN, no se editan a mano
 ```
+
+## Explorar el Accord en 3D
+
+La sección **Explorar el Accord** de la tienda enseña un Accord 2018 Sport en 3D: el cliente lo gira, toca una pieza y elige entre **"Esta es mi pieza"** o **"Ver lo que hay detrás"** (la pieza se quita y aparecen las de atrás), en tres zonas: Exterior, Motor e Interior.
+
+```
+fuente/explorar3d/main.js     el programa del visor (usa three.js)
+fuente/explorar3d/estilo.css  su diseño
+fuente/explorar3d/capas.py    arma x3d/capas.json: qué pieza del catálogo es cada parte del carro y qué hay detrás de cada una
+x3d/explorar3d.js             el visor ya armado (lo genera "npm run build3d")
+x3d/capas.json                el mapa de piezas ya armado
+x3d/accord.glb                el carro 3D cortado en piezas
+```
+
+- Para cambiar **qué hay detrás de una pieza** o agregar piezas al mapa: edita `fuente/explorar3d/capas.py` y corre `npm run build3d`. El script avisa si alguna pieza del catálogo quedó sin lugar.
+- Para cambiar el visor: edita `main.js` o `estilo.css` y corre `npm install` (una vez) y `npm run build3d`.
+- Las piezas que borres del catálogo desde la app dejan de salir en el carro solas.
+- **Crédito obligatorio del carro:** "2018 Honda Accord" por roflowhale (sketchfab.com/roflowhale), licencia Creative Commons Atribución 4.0, cortado en piezas y adaptado. El crédito sale debajo del visor; no hay que quitarlo.
+- El motor y el interior son figuras sencillas hechas a mano (el escaneo solo trae el exterior).
 
 ## Instalar y ejecutar
 
