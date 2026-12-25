@@ -90,7 +90,8 @@ export async function mount(root, api) {
     m.userData.tipo = src.name; m.userData.color0 = m.color.clone(); o.material = m; M[o.name] = o;
   });
   // en equipos con memoria suficiente se cambia a la textura grande (más nítida de cerca)
-  if ((navigator.deviceMemory === undefined || navigator.deviceMemory >= 4) && renderer.capabilities.maxTextureSize >= 8192)
+  // la textura grande solo en equipos con memoria de sobra; en teléfonos que no dicen su memoria (iPhone) se queda la normal para no tumbar el navegador
+  if ((navigator.deviceMemory >= 4 || (navigator.deviceMemory === undefined && matchMedia('(min-width:900px) and (hover:hover)').matches)) && renderer.capabilities.maxTextureSize >= 8192)
     TL.loadAsync(base + 'tex4k.webp?v=' + (api.ver || '')).then(t4 => { prepTex(t4, true); for (const n in M) { const m = M[n].material; if (m.map === tex) m.map = t4 } tex.dispose(); pinta() }).catch(() => { });
   scene.add(gltf.scene); gltf.scene.updateMatrixWorld(true);
   const SUB = {}; for (const n in M) { const b_ = n.split('__')[0]; (SUB[b_] = SUB[b_] || []).push(n) }

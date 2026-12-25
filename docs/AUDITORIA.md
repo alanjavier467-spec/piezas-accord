@@ -1,6 +1,6 @@
 # Registro de auditorías
 
-Última auditoría: **2026-11-30**, commit revisado `17641ed` (rama `main`). Anterior: 2026-11-05, `3a6bfdd`.
+Última auditoría: **2026-12-25**, commit revisado `4ef3567` (rama `main`). Anterior: 2026-11-30, `17641ed`.
 Informe completo: documento "Auditoría Piezas Accord" en Claude.
 Correcciones: rama `correcciones-2026-11-05`, detalle en `docs/CAMBIOS-2026-11-05.md`. Publicado el 2026-11-05 (versión 20261105-0235): reglas de Firestore primero, luego `main`. Respaldo previo descargado en la computadora de Alan.
 
@@ -83,3 +83,17 @@ Pruebas `prueba`, `auditoria` (20), `lote`, `esperas`, `quejas`, `fotos-lista` y
 - Tienda: si la pieza tiene fotos reales, solo se enseñan esas (ya no el dibujo primero). 7 piezas sin dibujo de Honda ya no salen con imagen rota (📦).
 - Portada y descripciones: Accord 2018–2022.
 - Corregido: la ficha nunca cargaba la foto grande (`fotosfull`): comparaba vistas por objeto y la miniatura tapaba a la grande. Prueba `foto-grande`.
+
+## 2026-12-25 — Auditoría de la tienda (rama `auditoria-2026-12-25`)
+Revisado: cambios desde el 30-nov (ticket RONGTA y "Explorar el Accord" en 3D) + barrido de todas las pantallas de la tienda en tamaño celular (390) y computadora (1440): inicio, búsqueda, ficha, cotización, nosotros, privacidad, cuenta, quejas, reseña y 3D. Sin errores de consola, sin archivos faltantes, sin desbordes a lo ancho.
+Pruebas (14): `prueba`, `auditoria`, `lote`, `esperas`, `quejas`, `fotos-lista`, `extras-carros`, `foto-grande`, `precios-tienda`, `clientes`, `varios-clientes`, `ticket-rongta`, `explorar3d` (449 piezas) y la nueva `cerrar-ficha`: todo OK. Reglas de Firestore: sin cambios desde el 30-nov.
+
+| ID | Tipo | Hallazgo | Estado |
+|---|---|---|---|
+| D25-1 | CONFIRMADO | "‹ Regresar" y Esc de la ficha siempre retrocedían en el historial; si la ficha no tenía su marca (cerrar y abrir otra enseguida) el cliente salía de la tienda | Corregido en la rama (falta publicar): `cierraFicha()`; prueba `cerrar-ficha` (falla sin el arreglo) |
+| D25-2 | CONFIRMADO | Al instalar en el teléfono la tienda se llamaba "Yonke Chihuahua" y la app "Piezas Accord" (`*.webmanifest`) | Corregido en la rama: "Rey del Norte Autopartes" / "Rey del Norte · Ventas" |
+| D25-3 | CONFIRMADO | "‹ Regresar" de la ficha medía 21 px de alto (difícil de tocar) | Corregido en la rama: 40 px |
+| D25-4 | RIESGO | El carro 3D cargaba la textura grande (4K) en teléfonos que no informan su memoria (iPhone) | Corregido en la rama: solo en pantallas grandes o equipos con 4 GB o más |
+| D25-5 | RECOMENDACIÓN | En computadora la ficha deja la foto muy grande y el texto abajo; convendría foto a la izquierda y datos a la derecha | Pendiente |
+| D25-6 | RECOMENDACIÓN | `logo-trio.png`, `logo-trio-sm.png` ya no se usan | Pendiente (borrar) |
+| A30-6, A30-7, A30-9, Cat-1, Cat-2, N2–N4 | — | Sin cambio | Siguen pendientes |

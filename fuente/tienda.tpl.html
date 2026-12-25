@@ -143,8 +143,8 @@ h2.big{font-family:var(--fd);font-size:44px;font-weight:400;margin:6px 0 18px;li
 .about .art img{width:min(100%,260px)}
 /* detalle */
 .sheet{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto}
-.sheet .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px;z-index:2}
-.sheet .bar button{border:0;background:none;font-size:15px;color:var(--muted);cursor:pointer}
+.sheet .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:4px 20px;z-index:2}
+.sheet .bar button{border:0;background:none;font-size:15px;color:var(--muted);cursor:pointer;min-height:40px;padding:8px 14px 8px 0}
 .sheet .in{max-width:880px;margin:0 auto;padding:20px;display:grid;gap:16px}
 .bigph{background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden}
 .bigph img{width:100%;height:100%;object-fit:contain;padding:4%;box-sizing:border-box}
@@ -556,6 +556,8 @@ async function showGal(){if(!GAL)return;const {it}=GAL;const V=viewsOf(it);if(!V
   const box=$('#bigph');box.innerHTML=imgOne(it,v);hook(box);document.querySelectorAll('[data-galj]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.galj===GAL.i));
   if(v.t==='real'){try{const u=fullc[v.id]||(fullc[v.id]=(await getDoc(doc(fs,'fotosfull',v.id))).data()?.img);const im=box.querySelector('img');if(u&&im&&GAL&&(viewsOf(GAL.it)[GAL.i]||{}).id===v.id){im.dataset.full='1';im.src=u}}catch(e){}}}
 function closeDet(){modal.hidden=true;document.body.style.overflow=''}
+// Cerrar la ficha: solo se regresa en el historial si la ficha puso su propia marca; si no, regresar sacaría al cliente de la tienda.
+function cierraFicha(){if(history.state&&history.state.det)history.back();else closeDet()}
 // ---- eventos ----
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-swap],[data-det],[data-go],[data-acct]');if(!t)return;const d=t.dataset;if(d.star){RSTAR=+d.star;document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=RSTAR));return}if('rsend' in d){sendResena();return}if(d.avisa){avisar(d.avisa);return}if(d.ownsave){ownSave(d.ownsave);return}
   if('acct' in d){e.preventDefault();openAcct.reg=false;openAcct(d.acct||'cliente');return}
@@ -569,7 +571,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-swa
   if(d.swap){e.stopPropagation();const it=byK(d.swap);const V=viewsOf(it);CARDV[d.swap]=((CARDV[d.swap]||0)+1)%V.length;document.querySelectorAll('[id="ph-'+CSS.escape(d.swap)+'"]').forEach(el=>{el.innerHTML=phHTML(it)+exTag(it);hook(el)});return}
   if(d.col){const y=modal.scrollTop;openDet(d.col);modal.scrollTop=y;return}
   if(d.det){openDet(d.det);return}
-  if('close' in d){history.back();return}
+  if('close' in d){cierraFicha();return}
   if(d.gal){GAL.i+=(+d.gal);showGal();return}
   if(d.galj!=null){GAL.i=+d.galj;showGal();return}
   if(d.caro){CPAUSE[d.caro]=Date.now()+6000;caroStep(d.caro,+d.dir);return}
@@ -587,7 +589,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sort'){st.sort=e.target
 const route=()=>{const h0=(location.hash||'#inicio').slice(1);if(h0.startsWith('resena=')){RID=decodeURIComponent(h0.slice(7)).replace(/[^A-Za-z0-9]/g,'').slice(0,40);st.route='resena';closeDet();render();scrollTo(0,0);return}if(h0.startsWith('p=')){const k=decodeURIComponent(h0.slice(2));history.replaceState(null,'','#inicio');st.route='inicio';render();if(byK(k))setTimeout(()=>openDet(k),50);return}const h=h0;st.route=['cotizacion','nosotros','cuenta','accord','privacidad'].includes(h)?h:'inicio';closeDet();render();if(h!=='catalogo')scrollTo(0,0);else setTimeout(()=>{const c=$('#catalogo');if(c)c.scrollIntoView()},50)};
 window.addEventListener('hashchange',route);
 window.addEventListener('popstate',e=>{if(!modal.hidden&&!(history.state&&history.state.det))closeDet()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)history.back()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)cierraFicha()});
 // ---- si el navegador guardó una versión vieja de la página, se actualiza sola ----
 const TV='__VERSION__';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==TV){let k='';try{k=sessionStorage.getItem('tvr')}catch(e){}if(k!==j.v){try{sessionStorage.setItem('tvr',j.v)}catch(e){}location.reload()}}}).catch(()=>{});
 // ---- carga ----
