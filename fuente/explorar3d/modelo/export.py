@@ -242,8 +242,8 @@ def main(out):
         tira('cintura_del_' + lado, m_hule, lambda u: (yb_d(zd(u)) - 0.013, zd(u)), lambda u: (yb_d(zd(u)) + 0.008, zd(u)))
         tira('cintura_tras_' + lado, m_hule, lambda u: (yb_t(zt(u)) - 0.013, zt(u)), lambda u: (yb_t(zt(u)) + 0.008, zt(u)))
         zd2 = L(zs(y1) + 0.004, 0.86); zt2 = L(-0.985, zs(y1) - 0.004)
-        tira('marco_del_' + lado, m_cromo, lambda u: (yt_d(zd2(u)) - 0.006, zd2(u)), lambda u: (yt_d(zd2(u)) + 0.016, zd2(u)), n=60)
-        tira('marco_tras_' + lado, m_cromo, lambda u: (yt_t(zt2(u)) - 0.006, zt2(u)), lambda u: (yt_t(zt2(u)) + 0.016, zt2(u)), n=60)
+        tira('marco_del_' + lado, m_cromo, lambda u: (yt_d(zd2(u)) - 0.012, zd2(u)), lambda u: (yt_d(zd2(u)) + 0.014, zd2(u)), n=60, alza=0.013)
+        tira('marco_tras_' + lado, m_cromo, lambda u: (yt_t(zt2(u)) - 0.012, zt2(u)), lambda u: (yt_t(zt2(u)) + 0.014, zt2(u)), n=60, alza=0.013)
         print('molduras de ventana', lado, 'unión z', round(float(zs(1.0)), 3), round(float(zs(1.3)), 3), 'ajuste x (mm)', round(float(np.abs(Aq @ co - Q[:, 0]).mean() * 1000), 1))
     # casco interior: la cáscara exterior metida 3 cm, simplificada
     import fast_simplification
