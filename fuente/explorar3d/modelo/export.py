@@ -149,7 +149,7 @@ def main(out):
             else: P_[1:-1] = (P_[:-2] + 2 * P_[1:-1] + P_[2:]) / 4
         return P_
     for nm in names:
-        if not nm.startswith(GLASS) or nm.startswith('vidrio_'): continue
+        if not nm.startswith(GLASS) or nm.startswith(('vidrio_', 'aleta_')): continue
         f = F[lab == nm]
         key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
         fw = inv[f]; fw = fw[(fw[:, 0] != fw[:, 1]) & (fw[:, 1] != fw[:, 2]) & (fw[:, 0] != fw[:, 2])]
@@ -193,6 +193,7 @@ def main(out):
             g.mesh(nm + '__2', np.concatenate(VV), np.concatenate(FF), np.concatenate(NN), None, m_mold); print('moldura', nm, base_)
     # molduras y postes de las ventanas laterales: piezas propias (se venden sueltas), trazadas con líneas limpias sobre una superficie lisa
     m_piano = g.mat('piano', color=(0.012, 0.013, 0.015, 1), metal=0.0, rough=0.07, double=True)
+    m_liso = g.mat('vidrioliso', color=(0.035, 0.04, 0.046, 1), metal=0.35, rough=0.07, double=True)
     m_cromo = g.mat('cromo', color=(0.83, 0.84, 0.86, 1), metal=1.0, rough=0.16, double=True)
     def tira(nombre, mat, fa, fb, n=40, alza=0.007, panza=0.0025):
         """tira entre dos curvas fa(t), fb(t) -> (y, z); x sale de la superficie lisa ajustada"""
@@ -237,7 +238,46 @@ def main(out):
         tira('poste_del_' + lado, m_piano, lambda u: (yy(u), zs(yy(u)) + 0.004), lambda u: (yy(u), zs(yy(u)) + 0.070), alza=0.009)
         tira('poste_tras_' + lado, m_piano, lambda u: (yy(u), zs(yy(u)) - 0.004), lambda u: (yy(u), zs(yy(u)) - 0.078), alza=0.009)
         yc0 = yb_t(-1.16); yc1 = 1.245; yc = L(yc0 - 0.004, yc1)
-        tira('postec_' + lado, m_piano, lambda u: (yc(u), zc_a(yc(u)) + 0.002), lambda u: (yc(u), zc_a(yc(u)) + 0.002 + 0.060 * (1 - 0.55 * u)), alza=0.009)
+        # garnición triangular negro piano al final de la puerta trasera: lado recto al frente, abajo la cintura y atrás la línea inclinada de la aleta
+        zv = -0.89; zB = float(zc_a(yc0)); zz = L(zv, zB + 0.004)
+        inv = np.poly1d(np.polyfit([zc_a(y_) for y_ in (1.0, 1.1, 1.2)], [1.0, 1.1, 1.2], 1))          # y de la línea inclinada según z
+        yup = lambda z: float(min(yt_t(max(z, -0.985)), inv(z)))
+        tira('postec_' + lado, m_piano, lambda u: (yb_t(zz(u)) - 0.004, zz(u)), lambda u: (max(yup(zz(u)), yb_t(zz(u)) - 0.004), zz(u)), n=30, alza=0.009, panza=0.0)
+        # aleta (cristal fijo del costado): cara limpia de vidrio, marco negro parejo y el cromo que sigue por arriba
+        ab_x, ab_y = [], []
+        for c0 in np.arange(-1.44, -1.16, 0.03):
+            q = (Pa[:, 2] >= c0) & (Pa[:, 2] < c0 + 0.03)
+            if q.sum() > 2: ab_x.append(c0 + 0.015); ab_y.append(Pa[q, 1].min())
+        ya_b = np.poly1d(np.polyfit(ab_x, ab_y, 1)); ya_t = borde(Pa, 2, 'max', -1.44, -1.0, 2)
+        # esquinas: frente-abajo (línea inclinada con el borde de abajo), arriba (línea inclinada con el borde de arriba) y la punta de atrás
+        ys_ = np.linspace(0.90, 1.35, 400); zl = zc_a(ys_)
+        iA = int(np.argmin(np.abs(ya_b(zl) - ys_))); iB = int(np.argmin(np.abs(ya_t(zl) - ys_)))
+        zs_ = np.linspace(-1.455, -1.20, 400); iC = int(np.argmin(np.abs(ya_t(zs_) - ya_b(zs_))))
+        A_ = (ys_[iA], zl[iA]); B_ = (ys_[iB], zl[iB]); C_ = (float(ya_b(zs_[iC])), zs_[iC])
+        cont = [(A_[0] + (B_[0] - A_[0]) * u, A_[1] + (B_[1] - A_[1]) * u) for u in np.linspace(0, 1, 30, endpoint=False)]
+        cont += [(float(ya_t(z_)), z_) for z_ in np.linspace(B_[1], C_[1], 50, endpoint=False)]
+        cont += [(float(ya_b(z_)), z_) for z_ in np.linspace(C_[1], A_[1], 40, endpoint=False)]
+        cont = suave(np.array(cont), 6)
+        md = cont; dd = np.sqrt(((Q[:, None, 1:3] - md[None, ::3]) ** 2).sum(2)).min(1); Ql = Q[dd < 0.08]
+        bas2 = lambda y, z: np.stack([np.ones_like(y), y, z, y * z, z * z, y * y], 1)
+        cl2 = np.linalg.lstsq(bas2(Ql[:, 1], Ql[:, 2]), Ql[:, 0], rcond=None)[0]
+        def a3(yz, alza): return np.stack([sg * (bas2(yz[:, 0], yz[:, 1]) @ cl2 + alza), yz[:, 0], yz[:, 1]], 1)
+        cen = cont.mean(0); k_ = len(cont)
+        # cara de vidrio (abanico desde el centro)
+        Vg = np.concatenate([a3(cen[None], 0.006), a3(cont, 0.006)]); i_ = np.arange(k_)
+        Fg = np.stack([np.zeros(k_, int), 1 + i_, 1 + (i_ + 1) % k_], 1)
+        g.mesh('aleta_' + lado + '__2', Vg, Fg, smooth_normals(Vg, Fg), None, m_liso)
+        # marco negro: anillo hacia adentro de 16 mm
+        dentro = cont + (cen - cont) / np.linalg.norm(cen - cont, axis=1)[:, None] * 0.016
+        Vm = np.concatenate([a3(cont, 0.008), a3(dentro, 0.008)])
+        Fm = np.concatenate([np.stack([i_, k_ + i_, (i_ + 1) % k_], 1), np.stack([k_ + i_, k_ + (i_ + 1) % k_, (i_ + 1) % k_], 1)])
+        g.mesh('aleta_' + lado + '__3', Vm, Fm, smooth_normals(Vm, Fm), None, m_mold)
+        # cromo por la orilla de arriba (sigue el del marco de las puertas hasta la punta)
+        tp = np.array([(float(ya_t(z_)), z_) for z_ in np.linspace(B_[1] + 0.01, C_[1] + 0.03, 40)])
+        Vc = np.concatenate([a3(tp + [0.012, 0], 0.011), a3(tp + [-0.004, 0], 0.011)]); j_ = np.arange(len(tp) - 1); n_ = len(tp)
+        Fc = np.concatenate([np.stack([j_, n_ + j_, j_ + 1], 1), np.stack([n_ + j_, n_ + j_ + 1, j_ + 1], 1)])
+        g.mesh('aleta_' + lado + '__4', Vc, Fc, smooth_normals(Vc, Fc), None, m_cromo)
+        print('aleta', lado, 'esquinas', np.round(A_, 3), np.round(B_, 3), np.round(C_, 3))
         zd = L(zs(y0) + 0.070, 0.855); zt = L(zc_a(yc0) + 0.05, zs(y0) - 0.078)
         tira('cintura_del_' + lado, m_hule, lambda u: (yb_d(zd(u)) - 0.013, zd(u)), lambda u: (yb_d(zd(u)) + 0.008, zd(u)))
         tira('cintura_tras_' + lado, m_hule, lambda u: (yb_t(zt(u)) - 0.013, zt(u)), lambda u: (yb_t(zt(u)) + 0.008, zt(u)))
