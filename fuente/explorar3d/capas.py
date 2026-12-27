@@ -202,10 +202,12 @@ def exterior():
             N('repisa', 'Repisa trasera', p=P(129, [7, 8, 1]) + P(125, [21, 22]), a=(0, 1.02, -1.7), k=[
                 N('repisa_lam', 'Lámina de la repisa', p=P(6, [52, 53]), a=(0, 1.0, -1.7))]),
         ]),
-        N('cajuela', 'Tapa de la cajuela', m='cajuela', p=P(19, [1]), a=(0, 1.05, -2.15), k=[
+        N('moldura_cajuela', 'Moldura de la cajuela (une las calaveras y lleva el logo)', m=['moldura_cajuela', 'placa_tras'], q=['emblema_tras'], p=P(19, [21]), a=(0, .92, -2.42), k=[
+            N('luz_placa', 'Luz de placa y cámara de reversa', p=P(72, [8]) + P(56, [1]), a=(0, .8, -2.4))]),
+        N('emblema_tras', 'Emblema H trasero', m='emblema_tras', p=P(19, [24]), a=(0, .876, -2.44)),
+        N('cajuela', 'Tapa de la cajuela', m='cajuela', q=['moldura_cajuela', 'placa_tras', 'emblema_tras', 'calaint_izq', 'calaint_der'], p=P(19, [1]), a=(0, 1.05, -2.15), k=[
             N('aleron', 'Alerón', p=P(19, [4]), a=(0, 1.07, -2.33)),
-            N('moldura_placa', 'Moldura de placa y emblemas', m='placa_tras', p=P(19, [21, 24]) + P(107, [4, 8]), a=(0, .82, -2.42), k=[
-                N('luz_placa', 'Luz de placa y cámara de reversa', p=P(72, [8]) + P(56, [1]), a=(0, .8, -2.4))]),
+            N('emblemas_letras', 'Emblemas Accord y Sport', p=P(107, [4, 8]), a=(.45, .8, -2.38)),
             N('cajuela_chapa', 'Chapa, cilindro y contrachapa', p=P(19, [10, 11, 12, 5, 20]), a=(0, .66, -2.38)),
             N('cajuela_bisagras', 'Bisagras, resortes y topes', p=P(19, [2, 3, 15, 16, 19, 22, 7, 8, 9, 13]), a=(.5, 1.0, -1.95)),
             N('cajuela_vest', 'Vestidura de la tapa', p=P(129, [12, 9]), a=(0, .95, -2.2)),

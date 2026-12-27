@@ -129,12 +129,39 @@ def main(out):
     fino = osc & (1 - cv2.morphologyEx(osc, cv2.MORPH_OPEN, np.ones((kk, kk), np.uint8)))
     fino = cv2.GaussianBlur(fino.astype(np.float32), (0, 0), 1.0)
     mk = np.where(zona > 0, reg / 255.0 * (1 - np.clip(fino * 1.5, 0, 1)), mk)
+    # faros y calaveras: el corte del escaneo les dejó pegada una orilla de lámina (blanca); esa orilla sí se pinta del color del carro
+    hsv = cv2.cvtColor(tex2, cv2.COLOR_BGR2HSV); blanco = ((hsv[:, :, 1] < 46) & (hsv[:, :, 2] > 125)).astype(np.uint8)
+    kk2 = max(3, int(R / 2048 * 9)) | 1
+    for pref in ('faro', 'calavera', 'calaint', 'niebla', 'reflejante'):
+        sel_ = np.array([l.startswith(pref) for l in lab]); rl = np.zeros((R, R), np.uint8)
+        for f in F[sel_]: cv2.fillConvexPoly(rl, P[f].astype(np.int32), 255)
+        orilla_ = (rl > 0) & (cv2.erode(rl, np.ones((kk2, kk2), np.uint8), iterations=2) == 0)
+        zona_ = orilla_.copy()
+        if pref == 'calaint':
+            # la calavera interior ocupa solo la parte de arriba de su recorte: lo de abajo es tapa de cajuela
+            bajo = sel_ & (c3[:, 1] < 0.87 - (np.abs(c3[:, 0]) - 0.36) * 0.475 - 0.012); rb = np.zeros((R, R), np.uint8)
+            for f in F[bajo]: cv2.fillConvexPoly(rb, P[f].astype(np.int32), 255)
+            zona_ |= rb > 0
+        pinta_ = cv2.GaussianBlur((zona_ & (blanco > 0)).astype(np.float32), (0, 0), 0.8)
+        mk = np.maximum(mk, np.clip(pinta_ * 1.4, 0, 1))
     cv2.imwrite(outdir + '/mask.png', (mk * 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
     m_paint = g.mat('paint', rough=0.35, metal=0.3)
     m_trim = g.mat('trim', rough=0.5)
     m_glass = g.mat('glass', rough=0.1)
     m_dark = g.mat('dark', color=(0.035, 0.035, 0.04, 1), rough=0.85, double=True)
     names = sorted(set(lab))
+    # moldura de la cajuela: su contorno (vista de atrás) y fuera la lámina del escaneo que queda debajo de ella
+    half = [(0.0, 0.938), (0.33, 0.938), (0.375, 0.930), (0.392, 0.905), (0.385, 0.868), (0.33, 0.818), (0.0, 0.812)]
+    POLY_MOLD = half + [(-x_, y_) for x_, y_ in reversed(half[1:-1])]
+    def dentro_poli(pts, poly, enc=0.0):
+        pl = np.array(poly); cx_ = pl.mean(0); pl = cx_ + (pl - cx_) * (1 - enc); x, y = pts[:, 0], pts[:, 1]; ins = np.zeros(len(pts), bool); j = len(pl) - 1
+        for i in range(len(pl)):
+            xi, yi = pl[i]; xj, yj = pl[j]
+            cr = ((yi > y) != (yj > y)) & (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi); ins ^= cr; j = i
+        return ins
+    c3m = V[F].mean(1)
+    bajo_m = (lab == 'cajuela') & (c3m[:, 2] < -2.25) & dentro_poli(c3m[:, :2], POLY_MOLD, 0.06)
+    lab = lab.copy(); lab[bajo_m] = '_encimado'; print('lámina bajo la moldura de cajuela', int(bajo_m.sum()))
     # contorno limpio del parabrisas y del medallón; la lámina que el escaneo dejó encimada adentro de ese contorno (orillas dentadas del techo) se quita
     CONT = {}
     c3x = V[F].mean(1); pint = np.array([l.startswith(PAINT) for l in lab])
@@ -176,6 +203,7 @@ def main(out):
     # molduras de los vidrios: una tira negra pareja por todo el contorno de cada vidrio (tapa el borde disparejo del escaneo)
     m_mold = g.mat('mold', color=(0.03, 0.032, 0.036, 1), metal=0.2, rough=0.32, double=True)
     m_liso = g.mat('vidrioliso', color=(0.035, 0.04, 0.046, 1), metal=0.35, rough=0.07, double=True)
+    m_cromo = g.mat('cromo', color=(0.83, 0.84, 0.86, 1), metal=1.0, rough=0.16, double=True)
     m_hule = g.mat('hule', color=(0.022, 0.023, 0.026, 1), metal=0.1, rough=0.42, double=True)
     def suave(P_, it, cerrado=True):
         for _ in range(it):
@@ -248,9 +276,56 @@ def main(out):
             A = r * k + i; B = (r + 1) * k + i; A2 = r * k + (i + 1) % k; B2 = (r + 1) * k + (i + 1) % k
             Fb += [np.stack([A, B, A2], 1), np.stack([B, B2, A2], 1)]
         Fb = np.concatenate(Fb); g.mesh(nm + '__2', Vb, Fb, smooth_normals(Vb, Fb), None, m_mold); print('vidrio limpio', nm, k, 'puntos usados %', round(100 * okg.mean()))
+    # moldura de la cajuela (la que une las dos calaveras interiores y lleva el logo) y el emblema: piezas propias, limpias y con relieve
+    m_body = g.mat('x_body', color=(1, 1, 1, 1), metal=0.3, rough=0.3, double=True)
+    Pc = V[np.unique(F[lab == 'cajuela'])]; Pc = Pc[(np.abs(Pc[:, 0]) < 0.45) & (Pc[:, 1] > 0.78) & (Pc[:, 1] < 0.97)]
+    Bc = lambda x, y: np.stack([np.ones_like(x), x * x, y, y * y, x * x * y], 1)
+    okc = np.ones(len(Pc), bool)
+    for _ in range(4):
+        cc = np.linalg.lstsq(Bc(Pc[okc, 0], Pc[okc, 1]), Pc[okc, 2], rcond=None)[0]
+        rc = Bc(Pc[:, 0], Pc[:, 1]) @ cc - Pc[:, 2]; okc = np.abs(rc) < 0.02          # rc > 0: el escaneo sale más hacia atrás que la superficie lisa
+    base = 0.008          # la lámina del escaneo que queda debajo de la moldura se quitó antes, así que no hace falta volarla
+    zc_ = lambda x, y, lift: Bc(x, y) @ cc - base - lift
+    poly = POLY_MOLD
+    pp = np.array(poly + poly[:1]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pp, axis=0), axis=1))]; t = np.arange(0, d[-1], 0.008)
+    con = suave(np.stack([np.interp(t, d, pp[:, 0]), np.interp(t, d, pp[:, 1])], 1), 6); k = len(con); cen = np.array([0.0, 0.875])
+    dr = (con - cen) / (np.linalg.norm(con - cen, axis=1)[:, None] + 1e-12)
+    p3 = lambda q, lift: np.stack([q[:, 0], q[:, 1], zc_(q[:, 0], q[:, 1], lift)], 1)
+    def anillos(rs):
+        Vv = np.concatenate([p3(q, lf) for q, lf in rs]); i = np.arange(k); Ff = []
+        for r in range(len(rs) - 1):
+            A_ = r * k + i; B_ = (r + 1) * k + i; A2 = r * k + (i + 1) % k; B2 = (r + 1) * k + (i + 1) % k
+            Ff += [np.stack([A_, B_, A2], 1), np.stack([B_, B2, A2], 1)]
+        return Vv, np.concatenate(Ff)
+    esc_ = lambda f_: cen + (con - cen) * f_
+    # cuerpo con bisel: orilla abajo, sube 1 cm y arriba queda plano
+    Vg, Fg = anillos([(con, 0.0), (con - dr * 0.004, 0.008), (con - dr * 0.010, 0.011), (esc_(0.75), 0.012), (esc_(0.5), 0.012), (esc_(0.25), 0.012), (esc_(0.001), 0.012)])
+    g.mesh('moldura_cajuela', Vg, Fg, smooth_normals(Vg, Fg), None, m_body)
+    # la ranura oscura alrededor (la separación con la tapa), para que la pieza se distinga
+    Vr, Fr = anillos([(con + dr * 0.007, 0.001), (con + dr * 0.002, -0.001), (con - dr * 0.002, 0.001)])
+    g.mesh('moldura_cajuela__2', Vr, Fr, smooth_normals(Vr, Fr), None, m_mold)
+    # emblema cromado: marco redondeado y la letra, en relieve
+    def caja(x0, x1, y0, y1, l0, l1):
+        q = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); Vb_ = np.concatenate([p3(q, l0), p3(q, l1)])
+        Fb_ = np.array([(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)])
+        return Vb_, Fb_
+    ex, ey, cy_ = 0.047, 0.036, 0.876; bt = 0.008; partes = []
+    th_ = np.linspace(0, 2 * np.pi, 48, endpoint=False); sq = lambda a_, e_: np.sign(a_) * np.abs(a_) ** e_
+    ro = np.stack([ex * sq(np.cos(th_), 0.45), cy_ + ey * sq(np.sin(th_), 0.45)], 1); ri = np.stack([(ex - bt) * sq(np.cos(th_), 0.45), cy_ + (ey - bt) * sq(np.sin(th_), 0.45)], 1)
+    kq = len(th_); iq = np.arange(kq); jq = (iq + 1) % kq
+    Vm_ = np.concatenate([p3(ro, 0.012), p3(ro, 0.019), p3(ri, 0.019), p3(ri, 0.012)])
+    Fm_ = np.concatenate([np.stack([r * kq + iq, (r + 1) * kq + iq, r * kq + jq], 1) for r in range(3)] + [np.stack([(r + 1) * kq + iq, (r + 1) * kq + jq, r * kq + jq], 1) for r in range(3)])
+    partes.append((Vm_, Fm_))
+    for (x0, x1, y0, y1) in ((-0.024, -0.013, cy_ - 0.021, cy_ + 0.021), (0.013, 0.024, cy_ - 0.021, cy_ + 0.021), (-0.013, 0.013, cy_ - 0.005, cy_ + 0.005)):
+        partes.append(caja(x0, x1, y0, y1, 0.012, 0.018))
+    Ve = []; Fe = []; b0 = 0
+    for Vp, Fp in partes: Ve.append(Vp); Fe.append(Fp + b0); b0 += len(Vp)
+    Ve = np.concatenate(Ve); Fe = np.concatenate(Fe)
+    fn_ = np.cross(Ve[Fe[:, 1]] - Ve[Fe[:, 0]], Ve[Fe[:, 2]] - Ve[Fe[:, 0]]); Vx = Ve[Fe].reshape(-1, 3); Nx = np.repeat(fn_ / (np.linalg.norm(fn_, axis=1)[:, None] + 1e-12), 3, 0)
+    g.mesh('emblema_tras', Vx, np.arange(len(Vx)).reshape(-1, 3), Nx, None, m_cromo)
+    print('moldura de cajuela: sale', round(base * 1000, 1), 'mm sobre la superficie lisa; puntos usados %', round(100 * okc.mean()))
     # molduras y postes de las ventanas laterales: piezas propias (se venden sueltas), trazadas con líneas limpias sobre una superficie lisa
     m_piano = g.mat('piano', color=(0.012, 0.013, 0.015, 1), metal=0.0, rough=0.07, double=True)
-    m_cromo = g.mat('cromo', color=(0.83, 0.84, 0.86, 1), metal=1.0, rough=0.16, double=True)
     def tira(nombre, mat, fa, fb, n=40, alza=0.007, panza=0.0, filas=3):
         """tira o cara entre dos curvas fa(t), fb(t) -> (y, z); x sale de la superficie lisa del costado (sup)"""
         t = np.linspace(0, 1, n); fl = []
