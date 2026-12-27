@@ -139,9 +139,13 @@ def main(out):
         zona_ = orilla_.copy()
         if pref == 'calaint':
             # la calavera interior ocupa solo la parte de arriba de su recorte: lo de abajo es tapa de cajuela
-            bajo = sel_ & (c3[:, 1] < 0.87 - (np.abs(c3[:, 0]) - 0.36) * 0.475 - 0.012); rb = np.zeros((R, R), np.uint8)
+            bajo = sel_ & (c3[:, 1] < 0.812) & (np.abs(c3[:, 0]) < 0.60); rb = np.zeros((R, R), np.uint8)
             for f in F[bajo]: cv2.fillConvexPoly(rb, P[f].astype(np.int32), 255)
             zona_ |= rb > 0
+        # donde el corte cruza el cristal claro de la calavera (entre tapa y costado) no se pinta nada: ahí lo blanco es mica
+        cruza = sel_ & (np.abs(c3[:, 0]) > 0.60) & (np.abs(c3[:, 0]) < 0.70) & (c3[:, 1] > 0.80) & (c3[:, 1] < 0.90); rc_ = np.zeros((R, R), np.uint8)
+        for f in F[cruza]: cv2.fillConvexPoly(rc_, P[f].astype(np.int32), 255)
+        zona_ &= rc_ == 0
         pinta_ = cv2.GaussianBlur((zona_ & (blanco > 0)).astype(np.float32), (0, 0), 0.8)
         mk = np.maximum(mk, np.clip(pinta_ * 1.4, 0, 1))
     cv2.imwrite(outdir + '/mask.png', (mk * 255).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9])
@@ -151,13 +155,15 @@ def main(out):
     m_dark = g.mat('dark', color=(0.035, 0.035, 0.04, 1), rough=0.85, double=True)
     names = sorted(set(lab))
     # moldura de la cajuela: su contorno (vista de atrás) y fuera la lámina del escaneo que queda debajo de ella
-    half = [(0.0, 0.960), (0.045, 0.960), (0.068, 0.937), (0.33, 0.937), (0.365, 0.900), (0.40, 0.887), (0.535, 0.885), (0.562, 0.853), (0.635, 0.850), (0.668, 0.838), (0.60, 0.812), (0.50, 0.792), (0.438, 0.783), (0.405, 0.812), (0.0, 0.812)]
+    # medido sobre el escaneo: barra entre las calaveras + la parte que baja entre el cristal claro (arriba) y la tira roja de abajo; no toca ninguna mica
+    half = [(0.0, 0.948), (0.05, 0.948), (0.066, 0.915), (0.335, 0.915), (0.350, 0.903), (0.368, 0.884), (0.385, 0.864), (0.428, 0.824), (0.47, 0.818), (0.596, 0.818), (0.600, 0.797), (0.55, 0.786), (0.45, 0.772), (0.405, 0.772), (0.372, 0.788), (0.335, 0.810), (0.30, 0.821), (0.27, 0.825), (0.0, 0.826)]
     POLY_MOLD = half + [(-x_, y_) for x_, y_ in reversed(half[1:-1])]
     from shapely.geometry import Polygon as _Pol, Point as _Pt
     from shapely import contains_xy as _cxy
     POL_M = _Pol(POLY_MOLD)
     c3m = V[F].mean(1)
-    bajo_m = np.array([l in ('cajuela', 'calaint_izq', 'calaint_der') for l in lab]) & (c3m[:, 2] < -2.2) & _cxy(POL_M.buffer(-0.008), c3m[:, 0], c3m[:, 1])
+    pin_ = POL_M.buffer(-0.006); vin = _cxy(pin_, V[:, 0], V[:, 1])          # solo se quitan los triángulos que quedan COMPLETOS debajo de la moldura (si no, quedan hoyos en la orilla)
+    bajo_m = (lab == 'cajuela') & (c3m[:, 2] < -2.2) & vin[F].all(1)
     lab = lab.copy(); lab[bajo_m] = '_encimado'; print('lámina bajo la moldura de cajuela', int(bajo_m.sum()))
     # contorno limpio del parabrisas y del medallón; la lámina que el escaneo dejó encimada adentro de ese contorno (orillas dentadas del techo) se quita
     CONT = {}
@@ -300,7 +306,7 @@ def main(out):
     r3 = con + nin * 0.009
     Vg, Fg = anillos([(con, 0.0), (con + nin * 0.004, 0.008), (r3, 0.011)])
     from scipy.spatial import Delaunay as _Del
-    pol3 = _Pol(r3).buffer(0); gx, gy = np.meshgrid(np.arange(-0.70, 0.701, 0.02), np.arange(0.77, 0.97, 0.02)); gp = np.stack([gx.ravel(), gy.ravel()], 1)
+    pol3 = _Pol(r3).buffer(0); gx, gy = np.meshgrid(np.arange(-0.70, 0.701, 0.02), np.arange(0.75, 0.97, 0.02)); gp = np.stack([gx.ravel(), gy.ravel()], 1)
     gp = gp[_cxy(pol3.buffer(-0.008), gp[:, 0], gp[:, 1])]; pts = np.concatenate([r3, gp]); tri = _Del(pts).simplices
     ctr = pts[tri].mean(1); tri = tri[_cxy(pol3.buffer(0.0005), ctr[:, 0], ctr[:, 1])]
     Vt_ = p3(pts, 0.011); Vg = np.concatenate([Vg, Vt_]); Fg = np.concatenate([Fg, tri + 3 * k])
@@ -314,7 +320,7 @@ def main(out):
         q = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); Vb_ = np.concatenate([p3(q, l0), p3(q, l1)])
         Fb_ = np.array([(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)])
         return Vb_, Fb_
-    ex, ey, cy_ = 0.047, 0.036, 0.908; bt = 0.008; partes = []
+    ex, ey, cy_ = 0.047, 0.036, 0.905; bt = 0.008; partes = []
     th_ = np.linspace(0, 2 * np.pi, 48, endpoint=False); sq = lambda a_, e_: np.sign(a_) * np.abs(a_) ** e_
     ro = np.stack([ex * sq(np.cos(th_), 0.45), cy_ + ey * sq(np.sin(th_), 0.45)], 1); ri = np.stack([(ex - bt) * sq(np.cos(th_), 0.45), cy_ + (ey - bt) * sq(np.sin(th_), 0.45)], 1)
     kq = len(th_); iq = np.arange(kq); jq = (iq + 1) % kq
