@@ -84,9 +84,11 @@ export async function mount(root, api) {
     if (src.name === 'paint') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.09 }));
     else if (src.name === 'glass') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.2, roughness: 0.08, envMapIntensity: 0.16 }), true);
     else if (src.name === 'trim') m = conMascara(new THREE.MeshStandardMaterial({ map: tex, metalness: 0.3, roughness: 0.4 }));
+    else if (src.name === 'vidrioliso') m = new THREE.MeshPhysicalMaterial({ color: 0x12161a, metalness: 0.0, roughness: 0.16, reflectivity: 1, ior: 2.0, envMapIntensity: 0.6, side: THREE.DoubleSide });   // vidrio polarizado limpio
     else if (src.name === 'piano') m = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0d, metalness: 0.55, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide });   // negro piano: muy brillante, para que los postes se distingan del vidrio
     else { m = src.clone(); if (src.name === 'x_body') m.color.copy(paint) }
     if (o.name === 'cofre') m.side = THREE.DoubleSide;
+    if (/^(vidrio_(del|tras)|aleta)_(izq|der)$|^(parabrisas|medallon)$/.test(o.name)) { m.colorWrite = false; m.depthWrite = false }   // el vidrio manchado del escaneo no se dibuja: encima va su cara limpia (la pieza se sigue pudiendo tocar)
     if (src.name === 'dark') { m.color.setRGB(0.048, 0.05, 0.055); m.roughness = 0.7 }   // la estructura de adentro: gris muy oscuro con algo de relieve, no un negro plano
     m.userData.tipo = src.name; m.userData.color0 = m.color.clone(); o.material = m; M[o.name] = o;
   });
