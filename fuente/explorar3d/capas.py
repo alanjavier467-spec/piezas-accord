@@ -204,7 +204,7 @@ def exterior():
         ]),
         N('moldura_cajuela', 'Moldura de la cajuela (une las calaveras y lleva el logo)', m=['moldura_cajuela', 'placa_tras'], q=['emblema_tras'], p=P(19, [21]), a=(0, .92, -2.42), k=[
             N('luz_placa', 'Luz de placa y cámara de reversa', p=P(72, [8]) + P(56, [1]), a=(0, .8, -2.4))]),
-        N('emblema_tras', 'Emblema H trasero', m='emblema_tras', p=P(19, [24]), a=(0, .876, -2.44)),
+        N('emblema_tras', 'Emblema H trasero', m='emblema_tras', p=P(19, [24]), a=(0, .908, -2.44)),
         N('cajuela', 'Tapa de la cajuela', m='cajuela', q=['moldura_cajuela', 'placa_tras', 'emblema_tras', 'calaint_izq', 'calaint_der'], p=P(19, [1]), a=(0, 1.05, -2.15), k=[
             N('aleron', 'Alerón', p=P(19, [4]), a=(0, 1.07, -2.33)),
             N('emblemas_letras', 'Emblemas Accord y Sport', p=P(107, [4, 8]), a=(.45, .8, -2.38)),

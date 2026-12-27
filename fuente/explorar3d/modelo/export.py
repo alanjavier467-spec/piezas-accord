@@ -151,16 +151,13 @@ def main(out):
     m_dark = g.mat('dark', color=(0.035, 0.035, 0.04, 1), rough=0.85, double=True)
     names = sorted(set(lab))
     # moldura de la cajuela: su contorno (vista de atrás) y fuera la lámina del escaneo que queda debajo de ella
-    half = [(0.0, 0.938), (0.33, 0.938), (0.375, 0.930), (0.392, 0.905), (0.385, 0.868), (0.33, 0.818), (0.0, 0.812)]
+    half = [(0.0, 0.960), (0.045, 0.960), (0.068, 0.937), (0.33, 0.937), (0.365, 0.900), (0.40, 0.887), (0.535, 0.885), (0.562, 0.853), (0.635, 0.850), (0.668, 0.838), (0.60, 0.812), (0.50, 0.792), (0.438, 0.783), (0.405, 0.812), (0.0, 0.812)]
     POLY_MOLD = half + [(-x_, y_) for x_, y_ in reversed(half[1:-1])]
-    def dentro_poli(pts, poly, enc=0.0):
-        pl = np.array(poly); cx_ = pl.mean(0); pl = cx_ + (pl - cx_) * (1 - enc); x, y = pts[:, 0], pts[:, 1]; ins = np.zeros(len(pts), bool); j = len(pl) - 1
-        for i in range(len(pl)):
-            xi, yi = pl[i]; xj, yj = pl[j]
-            cr = ((yi > y) != (yj > y)) & (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi); ins ^= cr; j = i
-        return ins
+    from shapely.geometry import Polygon as _Pol, Point as _Pt
+    from shapely import contains_xy as _cxy
+    POL_M = _Pol(POLY_MOLD)
     c3m = V[F].mean(1)
-    bajo_m = (lab == 'cajuela') & (c3m[:, 2] < -2.25) & dentro_poli(c3m[:, :2], POLY_MOLD, 0.06)
+    bajo_m = np.array([l in ('cajuela', 'calaint_izq', 'calaint_der') for l in lab]) & (c3m[:, 2] < -2.2) & _cxy(POL_M.buffer(-0.008), c3m[:, 0], c3m[:, 1])
     lab = lab.copy(); lab[bajo_m] = '_encimado'; print('lámina bajo la moldura de cajuela', int(bajo_m.sum()))
     # contorno limpio del parabrisas y del medallón; la lámina que el escaneo dejó encimada adentro de ese contorno (orillas dentadas del techo) se quita
     CONT = {}
@@ -278,8 +275,8 @@ def main(out):
         Fb = np.concatenate(Fb); g.mesh(nm + '__2', Vb, Fb, smooth_normals(Vb, Fb), None, m_mold); print('vidrio limpio', nm, k, 'puntos usados %', round(100 * okg.mean()))
     # moldura de la cajuela (la que une las dos calaveras interiores y lleva el logo) y el emblema: piezas propias, limpias y con relieve
     m_body = g.mat('x_body', color=(1, 1, 1, 1), metal=0.3, rough=0.3, double=True)
-    Pc = V[np.unique(F[lab == 'cajuela'])]; Pc = Pc[(np.abs(Pc[:, 0]) < 0.45) & (Pc[:, 1] > 0.78) & (Pc[:, 1] < 0.97)]
-    Bc = lambda x, y: np.stack([np.ones_like(x), x * x, y, y * y, x * x * y], 1)
+    Pc = V[np.unique(F[np.array([l in ('cajuela', 'calaint_izq', 'calaint_der', '_encimado') for l in lab])])]; Pc = Pc[(np.abs(Pc[:, 0]) < 0.70) & (Pc[:, 1] > 0.76) & (Pc[:, 1] < 0.98) & (Pc[:, 2] < -2.2)]
+    Bc = lambda x, y: np.stack([np.ones_like(x), x * x, y, y * y, x * x * y, x ** 4], 1)
     okc = np.ones(len(Pc), bool)
     for _ in range(4):
         cc = np.linalg.lstsq(Bc(Pc[okc, 0], Pc[okc, 1]), Pc[okc, 2], rcond=None)[0]
@@ -288,8 +285,10 @@ def main(out):
     zc_ = lambda x, y, lift: Bc(x, y) @ cc - base - lift
     poly = POLY_MOLD
     pp = np.array(poly + poly[:1]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pp, axis=0), axis=1))]; t = np.arange(0, d[-1], 0.008)
-    con = suave(np.stack([np.interp(t, d, pp[:, 0]), np.interp(t, d, pp[:, 1])], 1), 6); k = len(con); cen = np.array([0.0, 0.875])
-    dr = (con - cen) / (np.linalg.norm(con - cen, axis=1)[:, None] + 1e-12)
+    con = suave(np.stack([np.interp(t, d, pp[:, 0]), np.interp(t, d, pp[:, 1])], 1), 3); k = len(con)
+    tg = np.roll(con, -1, 0) - np.roll(con, 1, 0); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
+    nin = np.stack([-tg[:, 1], tg[:, 0]], 1)
+    if not _cxy(_Pol(con), *(con[0] + nin[0] * 0.002)): nin = -nin          # normal hacia adentro
     p3 = lambda q, lift: np.stack([q[:, 0], q[:, 1], zc_(q[:, 0], q[:, 1], lift)], 1)
     def anillos(rs):
         Vv = np.concatenate([p3(q, lf) for q, lf in rs]); i = np.arange(k); Ff = []
@@ -297,19 +296,25 @@ def main(out):
             A_ = r * k + i; B_ = (r + 1) * k + i; A2 = r * k + (i + 1) % k; B2 = (r + 1) * k + (i + 1) % k
             Ff += [np.stack([A_, B_, A2], 1), np.stack([B_, B2, A2], 1)]
         return Vv, np.concatenate(Ff)
-    esc_ = lambda f_: cen + (con - cen) * f_
-    # cuerpo con bisel: orilla abajo, sube 1 cm y arriba queda plano
-    Vg, Fg = anillos([(con, 0.0), (con - dr * 0.004, 0.008), (con - dr * 0.010, 0.011), (esc_(0.75), 0.012), (esc_(0.5), 0.012), (esc_(0.25), 0.012), (esc_(0.001), 0.012)])
+    # cuerpo con bisel: orilla abajo, sube y arriba queda plano
+    r3 = con + nin * 0.009
+    Vg, Fg = anillos([(con, 0.0), (con + nin * 0.004, 0.008), (r3, 0.011)])
+    from scipy.spatial import Delaunay as _Del
+    pol3 = _Pol(r3).buffer(0); gx, gy = np.meshgrid(np.arange(-0.70, 0.701, 0.02), np.arange(0.77, 0.97, 0.02)); gp = np.stack([gx.ravel(), gy.ravel()], 1)
+    gp = gp[_cxy(pol3.buffer(-0.008), gp[:, 0], gp[:, 1])]; pts = np.concatenate([r3, gp]); tri = _Del(pts).simplices
+    ctr = pts[tri].mean(1); tri = tri[_cxy(pol3.buffer(0.0005), ctr[:, 0], ctr[:, 1])]
+    Vt_ = p3(pts, 0.011); Vg = np.concatenate([Vg, Vt_]); Fg = np.concatenate([Fg, tri + 3 * k])
+    # la tapa comparte la orilla con el último anillo del bisel
     g.mesh('moldura_cajuela', Vg, Fg, smooth_normals(Vg, Fg), None, m_body)
-    # la ranura oscura alrededor (la separación con la tapa), para que la pieza se distinga
-    Vr, Fr = anillos([(con + dr * 0.007, 0.001), (con + dr * 0.002, -0.001), (con - dr * 0.002, 0.001)])
+    # la ranura oscura alrededor (la separación con la tapa y con las calaveras), para que la pieza se distinga
+    Vr, Fr = anillos([(con - nin * 0.006, 0.001), (con - nin * 0.001, -0.001), (con + nin * 0.002, 0.001)])
     g.mesh('moldura_cajuela__2', Vr, Fr, smooth_normals(Vr, Fr), None, m_mold)
     # emblema cromado: marco redondeado y la letra, en relieve
     def caja(x0, x1, y0, y1, l0, l1):
         q = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); Vb_ = np.concatenate([p3(q, l0), p3(q, l1)])
         Fb_ = np.array([(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)])
         return Vb_, Fb_
-    ex, ey, cy_ = 0.047, 0.036, 0.876; bt = 0.008; partes = []
+    ex, ey, cy_ = 0.047, 0.036, 0.908; bt = 0.008; partes = []
     th_ = np.linspace(0, 2 * np.pi, 48, endpoint=False); sq = lambda a_, e_: np.sign(a_) * np.abs(a_) ** e_
     ro = np.stack([ex * sq(np.cos(th_), 0.45), cy_ + ey * sq(np.sin(th_), 0.45)], 1); ri = np.stack([(ex - bt) * sq(np.cos(th_), 0.45), cy_ + (ey - bt) * sq(np.sin(th_), 0.45)], 1)
     kq = len(th_); iq = np.arange(kq); jq = (iq + 1) % kq
