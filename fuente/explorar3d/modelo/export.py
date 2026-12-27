@@ -142,13 +142,14 @@ def main(out):
         g.mesh(nm, V, F[idx], N, UV, m)
     # molduras de los vidrios: una tira negra pareja por todo el contorno de cada vidrio (tapa el borde disparejo del escaneo)
     m_mold = g.mat('mold', color=(0.03, 0.032, 0.036, 1), metal=0.2, rough=0.32, double=True)
+    m_hule = g.mat('hule', color=(0.05, 0.052, 0.056, 1), metal=0.1, rough=0.5, double=True)
     def suave(P_, it, cerrado=True):
         for _ in range(it):
             if cerrado: P_ = (np.roll(P_, 1, 0) + 2 * P_ + np.roll(P_, -1, 0)) / 4
             else: P_[1:-1] = (P_[:-2] + 2 * P_[1:-1] + P_[2:]) / 4
         return P_
     for nm in names:
-        if not nm.startswith(GLASS): continue
+        if not nm.startswith(GLASS) or nm.startswith('vidrio_'): continue
         f = F[lab == nm]
         key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
         fw = inv[f]; fw = fw[(fw[:, 0] != fw[:, 1]) & (fw[:, 1] != fw[:, 2]) & (fw[:, 0] != fw[:, 2])]
@@ -190,6 +191,60 @@ def main(out):
             base_ += 3 * k
         if VV:
             g.mesh(nm + '__2', np.concatenate(VV), np.concatenate(FF), np.concatenate(NN), None, m_mold); print('moldura', nm, base_)
+    # molduras y postes de las ventanas laterales: piezas propias (se venden sueltas), trazadas con líneas limpias sobre una superficie lisa
+    m_piano = g.mat('piano', color=(0.012, 0.013, 0.015, 1), metal=0.0, rough=0.07, double=True)
+    m_cromo = g.mat('cromo', color=(0.83, 0.84, 0.86, 1), metal=1.0, rough=0.16, double=True)
+    def tira(nombre, mat, fa, fb, n=40, alza=0.007, panza=0.0025):
+        """tira entre dos curvas fa(t), fb(t) -> (y, z); x sale de la superficie lisa ajustada"""
+        t = np.linspace(0, 1, n); filas = []
+        for k, w in enumerate((0.0, 0.5, 1.0)):
+            yz = np.array([(1 - w) * np.array(fa(u)) + w * np.array(fb(u)) for u in t])
+            if k == 0:
+                # superficie lisa ajustada solo con los puntos del escaneo que quedan cerca de esta tira
+                md = np.array([0.5 * (np.array(fa(u)) + np.array(fb(u))) for u in t[::3]])
+                dd = np.sqrt(((Q[:, None, 1:3] - md[None]) ** 2).sum(2)).min(1); Ql = Q[dd < 0.06]
+                bas = lambda y, z: np.stack([np.ones_like(y), y, z, y * z, z * z, y * y], 1)
+                cl = np.linalg.lstsq(bas(Ql[:, 1], Ql[:, 2]), Ql[:, 0], rcond=None)[0]
+            x = bas(yz[:, 0], yz[:, 1]) @ cl + alza + (panza if k == 1 else 0)
+            filas.append(np.stack([sg * x, yz[:, 0], yz[:, 1]], 1))
+        Vt = np.concatenate(filas); i = np.arange(n - 1); Ft = []
+        for r in (0, 1):
+            a_ = r * n + i; b_ = (r + 1) * n + i
+            Ft += [np.stack([a_, b_, a_ + 1], 1), np.stack([b_, b_ + 1, a_ + 1], 1)]
+        Ft = np.concatenate(Ft)
+        g.mesh(nombre, Vt, Ft, smooth_normals(Vt, Ft), None, mat)
+    for lado, sg in (('izq', 1), ('der', -1)):
+        Pd = V[np.unique(F[lab == 'vidrio_del_' + lado])] * [sg, 1, 1]; Pt = V[np.unique(F[lab == 'vidrio_tras_' + lado])] * [sg, 1, 1]; Pa = V[np.unique(F[lab == 'aleta_' + lado])] * [sg, 1, 1]
+        Q = np.concatenate([Pd, Pt, Pa])
+        Aq = np.stack([np.ones(len(Q)), Q[:, 1], Q[:, 2], Q[:, 1] ** 2, Q[:, 1] * Q[:, 2], Q[:, 2] ** 2, Q[:, 2] ** 3, Q[:, 1] * Q[:, 2] ** 2], 1)
+        co = np.linalg.lstsq(Aq, Q[:, 0], rcond=None)[0]
+        sup = lambda y, z: co[0] + co[1] * y + co[2] * z + co[3] * y * y + co[4] * y * z + co[5] * z * z + co[6] * z ** 3 + co[7] * y * z * z
+        def borde(Pp, eje, cual, lo, hi, grado, paso=0.03):
+            """curva del borde: por franjas del eje, el mínimo o máximo de la otra coordenada; se ajusta un polinomio"""
+            o = 1 if eje == 2 else 2; xs = []; ys = []
+            for c0 in np.arange(lo, hi, paso):
+                q = (Pp[:, eje] >= c0) & (Pp[:, eje] < c0 + paso)
+                if q.sum() > 2: xs.append(c0 + paso / 2); ys.append(Pp[q, o].min() if cual == 'min' else Pp[q, o].max())
+            return np.poly1d(np.polyfit(xs, ys, grado))
+        zs_a = borde(Pd, 1, 'min', 0.97, 1.33, 1); zs_b = borde(Pt, 1, 'max', 0.97, 1.33, 1)
+        zs = lambda y: (zs_a(y) + zs_b(y)) / 2                       # línea donde se juntan las dos puertas
+        yb_d = borde(Pd, 2, 'min', -0.15, 0.80, 1); yb_t = borde(Pt, 2, 'min', -1.10, -0.18, 1)     # cintura (abajo del vidrio)
+        yt_d = borde(Pd, 2, 'max', -0.22, 0.84, 3); yt_t = borde(Pt, 2, 'max', -0.99, -0.25, 3)     # marco (arriba del vidrio)
+        zc_a = borde(Pa, 1, 'max', 0.99, 1.24, 1)                                                    # línea vidrio trasero / aleta
+        y0 = 0.5 * (yb_d(zs(0.96)) + yb_t(zs(0.96))); y1 = 0.5 * (yt_d(zs(1.33)) + yt_t(zs(1.33)))
+        L = lambda a_, b_: (lambda u: a_ + (b_ - a_) * u)
+        yy = L(y0 - 0.006, y1 - 0.002)
+        tira('poste_del_' + lado, m_piano, lambda u: (yy(u), zs(yy(u)) + 0.004), lambda u: (yy(u), zs(yy(u)) + 0.070), alza=0.009)
+        tira('poste_tras_' + lado, m_piano, lambda u: (yy(u), zs(yy(u)) - 0.004), lambda u: (yy(u), zs(yy(u)) - 0.078), alza=0.009)
+        yc0 = yb_t(-1.16); yc1 = 1.245; yc = L(yc0 - 0.004, yc1)
+        tira('postec_' + lado, m_piano, lambda u: (yc(u), zc_a(yc(u)) + 0.002), lambda u: (yc(u), zc_a(yc(u)) + 0.002 + 0.060 * (1 - 0.55 * u)), alza=0.009)
+        zd = L(zs(y0) + 0.070, 0.855); zt = L(zc_a(yc0) + 0.05, zs(y0) - 0.078)
+        tira('cintura_del_' + lado, m_hule, lambda u: (yb_d(zd(u)) - 0.013, zd(u)), lambda u: (yb_d(zd(u)) + 0.008, zd(u)))
+        tira('cintura_tras_' + lado, m_hule, lambda u: (yb_t(zt(u)) - 0.013, zt(u)), lambda u: (yb_t(zt(u)) + 0.008, zt(u)))
+        zd2 = L(zs(y1) + 0.004, 0.86); zt2 = L(-0.985, zs(y1) - 0.004)
+        tira('marco_del_' + lado, m_cromo, lambda u: (yt_d(zd2(u)) - 0.006, zd2(u)), lambda u: (yt_d(zd2(u)) + 0.016, zd2(u)), n=60)
+        tira('marco_tras_' + lado, m_cromo, lambda u: (yt_t(zt2(u)) - 0.006, zt2(u)), lambda u: (yt_t(zt2(u)) + 0.016, zt2(u)), n=60)
+        print('molduras de ventana', lado, 'unión z', round(float(zs(1.0)), 3), round(float(zs(1.3)), 3), 'ajuste x (mm)', round(float(np.abs(Aq @ co - Q[:, 0]).mean() * 1000), 1))
     # casco interior: la cáscara exterior metida 3 cm, simplificada
     import fast_simplification
     skip = ('rueda', 'tolva', 'espejo', '_bajo', 'antena', 'manija', 'escape')

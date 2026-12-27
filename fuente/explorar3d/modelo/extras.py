@@ -108,8 +108,15 @@ def build():
     PB('u_estab_tras', 'steel', tubo([(-.64, .22, -1.50), (-.42, .215, -1.57), (.42, .215, -1.57), (.64, .22, -1.50)], .009, n=8))
     PB('u_refaccion', 'dark2', cyl((0, .205, -1.87), .22, .05, 'y', 32))
     PB('u_moldura_tras', 'plasticu', placa(arco(.80, -2.05, .37, -1) + list(reversed(arco(.62, -2.05, .13, -1))), .30, .014).apply_translation((0, 0, 0)))
-    A('u_alma_del', rbox((0, .50, 2.27), (1.36, .10, .07), .02), 'steel')
-    A('u_alma_tras', rbox((0, .52, -2.30), (1.36, .11, .07), .02), 'steel')
+    # almas (refuerzos): curvas como la defensa y más cortas, para que no se asomen por las esquinas
+    def alma(y, alto, zc, sgn):
+        xs = np.linspace(-.60, .60, 11); ps = []
+        for x0, x1 in zip(xs[:-1], xs[1:]):
+            z0, z1 = zc(abs(x0)), zc(abs(x1)); L_ = float(np.hypot(x1 - x0, z1 - z0)) + .012
+            m = trimesh.creation.box(extents=(L_, alto, .06)); m.apply_transform(rotation_matrix(-np.arctan2(z1 - z0, x1 - x0), [0, 1, 0])); m.apply_translation(((x0 + x1) / 2, y, (z0 + z1) / 2)); ps.append(m)
+        return join(*ps)
+    A('u_alma_del', alma(.50, .10, lambda x: float(np.interp(x, [0, .3, .5, .6, .7], [2.40, 2.385, 2.36, 2.30, 2.235])) - .115, 1), 'steel')
+    A('u_alma_tras', alma(.52, .11, lambda x: float(np.interp(x, [0, .3, .5, .6, .7], [-2.446, -2.435, -2.406, -2.374, -2.326])) + .115, -1), 'steel')
     # motor: acomodado como se ve al abrir el cofre de un Accord 1.5T (visto desde el frente: batería, caja del filtro y fusibles
     # del lado del conductor; anticongelante, ABS y lavaparabrisas del lado del pasajero; motor al centro con el ducto de aire al frente)
     def P(n, mat, *ms): A(n, join(*ms), mat)

@@ -91,9 +91,9 @@ def lado_ext(lado):
             ]),
         ]),
         N(f'rueda_del_{lado}', f'Rin y llanta delantera {Ld}', m=f'rueda_del_{lado}', p=P(35, [3, 5, 6]), a=(x * .93, .34, 1.50), k=suspension_del(lado)),
-        N(f'puerta_del_{lado}', f'Puerta delantera {Ld}', m=f'puerta_del_{lado}', p=P(10, [1 if d else 2, 3 if d else 4]), a=(x * .93, .65, .45), k=[
+        N(f'puerta_del_{lado}', f'Puerta delantera {Ld}', m=f'puerta_del_{lado}', q=[f'poste_del_{lado}', f'cintura_del_{lado}', f'marco_del_{lado}'], p=P(10, [1 if d else 2, 3 if d else 4]), a=(x * .93, .65, .45), k=[
             N(f'manija_del_{lado}', 'Manija exterior', m=f'manija_del_{lado}', p=P(9, [11 if d else 25, 20 if d else 30, 13 if d else 27, 12 if d else 26] + ([] if d else [1])), a=(x * .95, .85, .03)),
-            N(f'molduras_pdel_{lado}', 'Molduras y hules de la puerta', p=P(124, [1, 2, 3] if d else [6, 7, 8]) + P(10, [9 if d else 13, 16 if d else 17]) + P(110, [8 if d else 9]) + P(125, [2 if d else 3]), a=(x * .93, 1.0, .5)),
+            N(f'molduras_pdel_{lado}', 'Hules y burletes de la puerta', p=P(10, [9 if d else 13]) + P(110, [8 if d else 9]) + P(125, [2 if d else 3]), a=(x * .93, 1.0, .5)),
             N(f'bisagras_pdel_{lado}', 'Bisagras y retén', p=P(10, [5, 6, 12] if d else [7, 8, 15]) + P(10, [18]), a=(x * .9, .6, .98)),
             N(f'int_pdel_{lado}', 'Adentro de la puerta', a=(x * .86, .7, .45), k=[
                 N(f'elevador_del_{lado}', 'Elevador (regulador) del vidrio', p=P(8, [1, 2, 3] if d else [4, 5, 6]), a=(x * .86, .62, .4)),
@@ -105,12 +105,15 @@ def lado_ext(lado):
                     N(f'manija_int_del_{lado}', 'Manija interior', p=P(9, [6 if d else 23]), a=(x * .77, .9, .3))]),
             ]),
         ]),
+        N(f'poste_del_{lado}', f'Poste negro piano puerta delantera {Ld} (moldura central)', m=f'poste_del_{lado}', p=P(124, [3 if d else 8]) + P(10, [16 if d else 17]), a=(x * .80, 1.15, -.16)),
+        N(f'marco_del_{lado}', f'Moldura cromada del marco puerta delantera {Ld}', m=f'marco_del_{lado}', p=P(124, [2 if d else 7]), a=(x * .70, 1.28, .25)),
+        N(f'cintura_del_{lado}', f'Moldura de cintura puerta delantera {Ld} (hule exterior del vidrio)', m=f'cintura_del_{lado}', p=P(124, [1 if d else 6]), a=(x * .88, .96, .35)),
         N(f'vidrio_del_{lado}', f'Vidrio de puerta delantera {Ld}', m=f'vidrio_del_{lado}', p=P(8, [7 if d else 8]), a=(x * .82, 1.15, .35)),
         N(f'espejo_{lado}', f'Espejo {Ld}', m=f'espejo_{lado}', p=P(123, [5 if d else 12]), a=(x * 1.0, .98, .72), k=[
             N(f'espejo_partes_{lado}', 'Luna, tapa y carcasa', p=P(123, [3, 1, 4, 2, 7] if d else [10, 8, 11, 9, 13]), a=(x * 1.0, .98, .72))]),
-        N(f'puerta_tras_{lado}', f'Puerta trasera {Ld}', m=f'puerta_tras_{lado}', p=P(17, [1 if d else 2, 3 if d else 4]), a=(x * .93, .65, -.6), k=[
+        N(f'puerta_tras_{lado}', f'Puerta trasera {Ld}', m=f'puerta_tras_{lado}', q=[f'poste_tras_{lado}', f'postec_{lado}', f'cintura_tras_{lado}', f'marco_tras_{lado}'], p=P(17, [1 if d else 2, 3 if d else 4]), a=(x * .93, .65, -.6), k=[
             N(f'manija_tras_{lado}', 'Manija exterior', m=f'manija_tras_{lado}', p=P(16, [24 if d else 31, 12 if d else 33, 25 if d else 32, 5 if d else 14]), a=(x * .95, .85, -.96)),
-            N(f'molduras_ptra_{lado}', 'Molduras y hules de la puerta', p=P(124, [9, 11, 12, 13] if d else [10, 14, 15, 16]) + P(17, [9, 11, 17] if d else [13, 15, 18]) + P(127, [4, 6] if d else [5, 7]) + P(125, [4 if d else 5]), a=(x * .93, 1.0, -.6)),
+            N(f'molduras_ptra_{lado}', 'Hules y burletes de la puerta', p=P(17, [9, 11] if d else [13, 15]) + P(127, [4, 6] if d else [5, 7]) + P(125, [4 if d else 5]), a=(x * .93, 1.0, -.6)),
             N(f'bisagras_ptra_{lado}', 'Bisagras y retén', p=P(17, [5, 6, 12] if d else [7, 8, 16]) + P(17, [19]), a=(x * .9, .6, -.18)),
             N(f'int_ptra_{lado}', 'Adentro de la puerta', a=(x * .86, .7, -.6), k=[
                 N(f'elevador_tras_{lado}', 'Elevador (regulador) del vidrio', p=P(15, [1, 2, 3] if d else [4, 5, 6]), a=(x * .86, .62, -.55)),
@@ -121,6 +124,10 @@ def lado_ext(lado):
                     N(f'controles_ptra_{lado}', 'Interruptor de vidrio y manija interior', p=P(127, [3]) + P(16, [20 if d else 29]), a=(x * .76, .82, -.5))]),
             ]),
         ]),
+        N(f'poste_tras_{lado}', f'Poste negro piano puerta trasera {Ld} (moldura central)', m=f'poste_tras_{lado}', p=P(124, [13 if d else 16]) + P(17, [17 if d else 18]), a=(x * .80, 1.15, -.24)),
+        N(f'postec_{lado}', f'Poste negro piano trasero puerta trasera {Ld} (moldura del poste)', m=f'postec_{lado}', p=P(124, [9 if d else 10]), a=(x * .76, 1.1, -1.05)),
+        N(f'marco_tras_{lado}', f'Moldura cromada del marco puerta trasera {Ld}', m=f'marco_tras_{lado}', p=P(124, [12 if d else 15]), a=(x * .70, 1.28, -.55)),
+        N(f'cintura_tras_{lado}', f'Moldura de cintura puerta trasera {Ld} (hule exterior del vidrio)', m=f'cintura_tras_{lado}', p=P(124, [11 if d else 14]), a=(x * .85, .97, -.65)),
         N(f'vidrio_tras_{lado}', f'Vidrio de puerta trasera {Ld}', m=f'vidrio_tras_{lado}', p=P(15, [7 if d else 8]), a=(x * .8, 1.15, -.6)),
         N(f'aleta_{lado}', f'Aleta (cristal lateral trasero) {Ld}', m=f'aleta_{lado}', p=P(18, [3 if d else 5, 4]), a=(x * .74, 1.1, -1.35)),
         N(f'estribo_{lado}', f'Moldura del estribo {Ld}', m=f'estribo_{lado}', p=P(133, [1 if d else 2]), a=(x * .93, .22, 0), k=[

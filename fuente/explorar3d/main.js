@@ -12,7 +12,7 @@ const COLORES = [['NH883P', 'Blanco platino', '#f4f3ee'], ['R94', 'Rojo San Mari
 const OCULTO = {
   ext: n => /^(i_|m_|x_bahia)/.test(n),
   mot: n => /^(i_|casco_motor)/.test(n),
-  int: n => /^(m_|x_bahia|techo$|parabrisas(__\d+)?$|medallon(__\d+)?$|vidrio_|aleta_|casco_cabina|antena$|cubretablero$)/.test(n)
+  int: n => /^(m_|x_bahia|techo$|parabrisas(__\d+)?$|medallon(__\d+)?$|vidrio_|aleta_|poste_|postec_|cintura_|marco_|casco_cabina|antena$|cubretablero$)/.test(n)
 };
 const VISTA = { ext: [0.62, 1.2, 6.4, 0, 0.62, 0], mot: [0.32, 0.72, 3.3, 0, 0.66, 1.62], int: [2.8, 0.6, 4.7, 0, 0.72, 0.0] };  // azimut, polar, distancia, objetivo
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -84,6 +84,7 @@ export async function mount(root, api) {
     if (src.name === 'paint') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.09 }));
     else if (src.name === 'glass') m = conMascara(new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.2, roughness: 0.08, envMapIntensity: 0.16 }), true);
     else if (src.name === 'trim') m = conMascara(new THREE.MeshStandardMaterial({ map: tex, metalness: 0.3, roughness: 0.4 }));
+    else if (src.name === 'piano') m = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0d, metalness: 0.55, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide });   // negro piano: muy brillante, para que los postes se distingan del vidrio
     else { m = src.clone(); if (src.name === 'x_body') m.color.copy(paint) }
     if (o.name === 'cofre') m.side = THREE.DoubleSide;
     if (src.name === 'dark') { m.color.setRGB(0.048, 0.05, 0.055); m.roughness = 0.7 }   // la estructura de adentro: gris muy oscuro con algo de relieve, no un negro plano
