@@ -77,7 +77,7 @@ export async function mount(root, api) {
   const conMascara = (m, vidrio) => { m.onBeforeCompile = sh => { sh.uniforms.uMask = UNI.uMask; sh.uniforms.uPaint = UNI.uPaint;
       sh.fragmentShader = 'uniform sampler2D uMask;\nuniform vec3 uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n float pm = texture2D( uMask, vMapUv ).r;\n' +
         (vidrio ? ' float lum = dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );\n float marco = smoothstep( 0.60, 0.85, lum );\n sampledDiffuseColor.rgb = mix( vec3( 0.035, 0.04, 0.045 ), mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.6 ) * uPaint, marco );\n'
-                : ' sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.82 ) * uPaint, pm );\n') + ' diffuseColor *= sampledDiffuseColor;\n#endif') };
+                : ' sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, mix( sampledDiffuseColor.rgb, vec3( 1.0 ), 0.93 ) * uPaint, pm );\n') + ' diffuseColor *= sampledDiffuseColor;\n#endif') };
     m.customProgramCacheKey = () => vidrio ? 'x3vidrio' : 'x3mascara'; return m };
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const src = o.material; let m;
@@ -88,7 +88,7 @@ export async function mount(root, api) {
     else if (src.name === 'piano') m = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0d, metalness: 0.55, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide });   // negro piano: muy brillante, para que los postes se distingan del vidrio
     else { m = src.clone(); if (src.name === 'x_body') m.color.copy(paint) }
     if (o.name === 'cofre') m.side = THREE.DoubleSide;
-    if (/^(vidrio_(del|tras)|aleta)_(izq|der)$|^(parabrisas|medallon)$/.test(o.name)) { m.colorWrite = false; m.depthWrite = false }   // el vidrio manchado del escaneo no se dibuja: encima va su cara limpia (la pieza se sigue pudiendo tocar)
+    if (/^(vidrio_(del|tras)|aleta)_(izq|der)$|^(parabrisas|medallon|placa_tras|placa_del)$/.test(o.name)) { m.colorWrite = false; m.depthWrite = false }   // el vidrio manchado del escaneo no se dibuja: encima va su cara limpia (la pieza se sigue pudiendo tocar)
     if (src.name === 'dark') { m.color.setRGB(0.048, 0.05, 0.055); m.roughness = 0.7 }   // la estructura de adentro: gris muy oscuro con algo de relieve, no un negro plano
     m.userData.tipo = src.name; m.userData.color0 = m.color.clone(); o.material = m; M[o.name] = o;
   });
@@ -122,7 +122,7 @@ export async function mount(root, api) {
   function anima(ms, paso, fin, llave) { if (llave) for (let i = anims.length - 1; i >= 0; i--) if (anims[i].llave === llave) { const a = anims.splice(i, 1)[0]; if (llave !== 'cam' && llave !== 'cofre') { a.paso(1); a.fin && a.fin() } } anims.push({ t0: performance.now(), ms, paso, fin, llave }); pinta() }
   function visibles() {
     const oc = OCULTO[st.modo];
-    for (const n in M) { const o = M[n]; const m = o.material; const cortar = st.modo === 'int' && (m.userData.tipo === 'paint' || m.userData.tipo === 'trim' || m.userData.tipo === 'glass' || /^casco/.test(n)) && !/^(espejo|rueda|tolva)/.test(n);
+    for (const n in M) { const o = M[n]; const m = o.material; const cortar = st.modo === 'int' && (m.userData.tipo === 'paint' || m.userData.tipo === 'trim' || m.userData.tipo === 'glass' || /^casco/.test(n) || /__2\d$/.test(n)) && !/^(espejo|rueda|tolva)/.test(n);
       if ((m.clippingPlanes === CORTE) !== cortar) { m.clippingPlanes = cortar ? CORTE : null; m.needsUpdate = true }
       if (o.userData.anim) continue; o.userData.g.visible = !oc(n) && !quitadas.has(n) }
   }

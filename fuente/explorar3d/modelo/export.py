@@ -91,8 +91,19 @@ def main(out):
     # lámina: el escaneo trae la superficie con granito; se alisan un poco sus normales para que la pintura refleje parejo, como lámina de verdad
     SUAVE = ('cofre', 'salpicadera', 'puerta', 'costado', 'techo', 'cajuela', 'fascia', 'espejo', 'tapa_gas', 'estribo')
     pm_ = np.zeros(len(V), bool); pm_[np.unique(F[np.array([l.startswith(SUAVE) for l in lab])])] = True
-    pi_ = np.where(pm_)[0]; tr2 = cKDTree(V[pi_]); nb2 = tr2.query_ball_point(V[pi_], 0.06)
+    pi_ = np.where(pm_)[0]; tr2 = cKDTree(V[pi_]); nb2 = tr2.query_ball_point(V[pi_], 0.11)
     Np = np.array([N[pi_[b]].mean(0) for b in nb2]); Np /= np.linalg.norm(Np, axis=1)[:, None] + 1e-12
+    N[pi_] = Np
+    # los paneles grandes y planos (cofre, techo, cajuela, puertas, salpicaderas, costados) todavía más lisos, cada panel por separado para no borrar sus orillas
+    for pref in ('cofre', 'techo', 'cajuela', 'puerta_del_izq', 'puerta_del_der', 'puerta_tras_izq', 'puerta_tras_der', 'salpicadera_izq', 'salpicadera_der', 'costado_izq', 'costado_der'):
+        pg_ = np.unique(F[np.array([l.startswith(pref) for l in lab])])
+        if len(pg_) < 10: continue
+        trp = cKDTree(V[pg_]); nbp = trp.query_ball_point(V[pg_], 0.20)
+        Nq = np.array([N[pg_[b]].mean(0) for b in nbp]); Nq /= np.linalg.norm(Nq, axis=1)[:, None] + 1e-12
+        N[pg_] = Nq
+    # y un último paso corto entre paneles vecinos, para que no se note un cambio de tono de una pieza a la otra
+    nb3 = tr2.query_ball_point(V[pi_], 0.045)
+    Np = np.array([N[pi_[b]].mean(0) for b in nb3]); Np /= np.linalg.norm(Np, axis=1)[:, None] + 1e-12
     N[pi_] = Np
     g = Glb()
     # la textura va en archivos aparte (x3d/tex2k.webp y tex4k.webp) y una máscara dice qué es pintura (lo que cambia de color)
@@ -113,7 +124,10 @@ def main(out):
     # en los paneles de lámina casi todo es pintura (solo las rayas oscuras de las uniones se respetan); en lo demás, solo lo claro
     lam = np.zeros((R, R), np.uint8)
     for f in F[np.array([l.startswith(PAINT) for l in lab])]: cv2.fillConvexPoly(lam, P[f].astype(np.int32), 255)
-    mk = reg / 255.0 * np.where(lam > 0, ss(40, 90), ss(85, 150))
+    # en la lámina todo es pintura, menos las zonas negras GRANDES (rejillas, plásticos); las rayas finas de la foto se pintan encima
+    osc0 = (lum < 70).astype(np.uint8); kg = max(5, int(R / 2048 * 13)) | 1
+    grande = cv2.GaussianBlur(cv2.morphologyEx(osc0, cv2.MORPH_OPEN, np.ones((kg, kg), np.uint8)).astype(np.float32), (0, 0), 1.2)
+    mk = reg / 255.0 * np.where(lam > 0, 1 - np.clip(grande * 1.3, 0, 1), ss(85, 150))
     # detrás de las ruedas traseras el escaneo trae una mancha negra (sombra) que parece hoyo: ahí todo se pinta, menos las rayas finas
     c3 = V[F].mean(1)
     zf = np.array([l.startswith(('costado', 'fascia_tras')) for l in lab]) & (c3[:, 2] > -1.97) & (c3[:, 2] < -1.60) & (c3[:, 1] > 0.33) & (c3[:, 1] < 0.78) & (np.abs(c3[:, 0]) > 0.6)
@@ -279,6 +293,70 @@ def main(out):
             A = r * k + i; B = (r + 1) * k + i; A2 = r * k + (i + 1) % k; B2 = (r + 1) * k + (i + 1) % k
             Fb += [np.stack([A, B, A2], 1), np.stack([B, B2, A2], 1)]
         Fb = np.concatenate(Fb); g.mesh(nm + '__2', Vb, Fb, smooth_normals(Vb, Fb), None, m_mold); print('vidrio limpio', nm, k, 'puntos usados %', round(100 * okg.mean()))
+    # placas: una lámina blanca limpia con su marco oscuro (antes era un rectángulo deshilachado del escaneo)
+    m_placa = g.mat('x_placa', color=(0.92, 0.92, 0.9, 1), metal=0.0, rough=0.45, double=True)
+    for nm, sgz in (('placa_tras', -1), ('placa_del', 1)):
+        Pp = V[np.unique(F[lab == nm])]
+        if len(Pp) < 10: continue
+        cx_, cy_p = 0.0, 0.5 * (np.percentile(Pp[:, 1], 3) + np.percentile(Pp[:, 1], 97)); hx = 0.152; hy = 0.078
+        Ap = np.stack([np.ones(len(Pp)), Pp[:, 1]], 1); cz = np.linalg.lstsq(Ap, Pp[:, 2], rcond=None)[0]
+        zf_ = lambda y_: cz[0] + cz[1] * y_ + sgz * (np.percentile(np.abs(Pp[:, 2] - Ap @ cz), 97) + 0.004)
+        def rect(hx_, hy_, lift, r_=0.012, n_=6):
+            pts = []
+            for (sx, sy, a0) in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+                for a_ in np.linspace(a0, a0 + 90, n_): pts.append((cx_ + sx * (hx_ - r_) + r_ * np.cos(np.radians(a_)), cy_p + sy * (hy_ - r_) + r_ * np.sin(np.radians(a_))))
+            pts = np.array(pts); return np.stack([pts[:, 0], pts[:, 1], zf_(pts[:, 1]) + sgz * lift], 1)
+        def tapa(hx_, hy_, lift):
+            rr_ = rect(hx_, hy_, lift); c_ = rr_.mean(0)[None]; Vq = np.concatenate([c_, rr_]); k_ = len(rr_); i_ = np.arange(k_)
+            return Vq, np.stack([np.zeros(k_, int), 1 + i_, 1 + (i_ + 1) % k_], 1)
+        Vm_, Fm_ = tapa(hx + 0.008, hy + 0.008, 0.0); g.mesh(nm + '__2', Vm_, Fm_, smooth_normals(Vm_, Fm_), None, m_mold)
+        Vw_, Fw_ = tapa(hx, hy, 0.003); g.mesh(nm + '__3', Vw_, Fw_, smooth_normals(Vw_, Fw_), None, m_placa)
+    def lineas():
+        key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+        fw = inv[F]; e = np.concatenate([fw[:, [0, 1]], fw[:, [1, 2]], fw[:, [2, 0]]]); e.sort(1); Lb = np.concatenate([lab, lab, lab])
+        o = np.lexsort((e[:, 1], e[:, 0])); e = e[o]; Lb = Lb[o]
+        dif = (e[1:] == e[:-1]).all(1) & (Lb[1:] != Lb[:-1])
+        PRI = ('puerta', 'cofre', 'cajuela', 'tapa_gas', 'faro', 'calaint', 'calavera', 'niebla', 'fascia', 'salpicadera', 'estribo', 'costado')
+        MOV = ('puerta', 'cofre', 'cajuela', 'tapa_gas', 'fascia'); LUZ = ('faro', 'calaint', 'calavera', 'niebla')
+        grupos = {}
+        for (a_, b_), la, lb in zip(e[:-1][dif], Lb[:-1][dif], Lb[1:][dif]):
+            if la.startswith(('_', 'manija', 'espejo', 'antena')) or lb.startswith(('_', 'manija', 'espejo', 'antena')): continue
+            luz = la.startswith(LUZ) or lb.startswith(LUZ)
+            if not luz and not ((la.startswith(MOV) or lb.startswith(MOV)) and la.startswith(PAINT) and lb.startswith(PAINT)): continue
+            if la.startswith(LUZ) and lb.startswith(LUZ): continue
+            rk = lambda l: next((i for i, p_ in enumerate(PRI) if l.startswith(p_)), 99)
+            due = la if rk(la) <= rk(lb) else lb
+            grupos.setdefault((due, luz), []).append((int(a_), int(b_)))
+        cuenta = {}
+        for (due, luz), eds in grupos.items():
+            ady = {}
+            for a_, b_ in eds: ady.setdefault(a_, []).append(b_); ady.setdefault(b_, []).append(a_)
+            vis = set(); VV = []; FF = []; base_ = 0
+            ini = [v_ for v_ in ady if len(ady[v_]) != 2] + list(ady)
+            for v0 in ini:
+                for v1 in ady[v0]:
+                    if (v0, v1) in vis: continue
+                    ch = [v0, v1]; vis.add((v0, v1)); vis.add((v1, v0))
+                    while len(ady[ch[-1]]) == 2:
+                        nx = [w for w in ady[ch[-1]] if w != ch[-2]]
+                        if not nx or (ch[-1], nx[0]) in vis: break
+                        vis.add((ch[-1], nx[0])); vis.add((nx[0], ch[-1])); ch.append(nx[0])
+                    if len(ch) < 3: continue
+                    p = V[first[ch]]; n_ = N[first[ch]]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+                    if d[-1] < 0.04: continue
+                    t = np.linspace(0, d[-1], max(4, int(d[-1] / 0.01)))
+                    p = np.stack([np.interp(t, d, p[:, k_]) for k_ in range(3)], 1); n_ = np.stack([np.interp(t, d, n_[:, k_]) for k_ in range(3)], 1)
+                    p = suave(p, 5, False); n_ = suave(n_, 20, False); n_ /= np.linalg.norm(n_, axis=1)[:, None] + 1e-12
+                    tg = np.gradient(p, axis=0); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
+                    sd = np.cross(tg, n_); sd /= np.linalg.norm(sd, axis=1)[:, None] + 1e-12
+                    w = 0.0045 if luz else 0.003; q = p + n_ * (0.003 if luz else 0.002); k_ = len(p)
+                    VV += [q - sd * w, q + sd * w]; i = np.arange(k_ - 1)
+                    FF += [np.stack([base_ + i, base_ + k_ + i, base_ + i + 1], 1), np.stack([base_ + k_ + i, base_ + k_ + i + 1, base_ + i + 1], 1)]; base_ += 2 * k_
+            if VV:
+                Vl = np.concatenate(VV); Fl = np.concatenate(FF); cuenta[due] = cuenta.get(due, 0) + 1
+                g.mesh(due + '__' + str(20 + cuenta[due]), Vl, Fl, smooth_normals(Vl, Fl), None, m_mold)
+        print('líneas entre piezas:', len(grupos), 'grupos')
+    lineas()
     # moldura de la cajuela (la que une las dos calaveras interiores y lleva el logo) y el emblema: piezas propias, limpias y con relieve
     m_body = g.mat('x_body', color=(1, 1, 1, 1), metal=0.3, rough=0.3, double=True)
     Pc = V[np.unique(F[np.array([l in ('cajuela', 'calaint_izq', 'calaint_der', '_encimado') for l in lab])])]; Pc = Pc[(np.abs(Pc[:, 0]) < 0.70) & (Pc[:, 1] > 0.76) & (Pc[:, 1] < 0.98) & (Pc[:, 2] < -2.2)]
