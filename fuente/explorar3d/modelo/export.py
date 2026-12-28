@@ -327,6 +327,7 @@ def main(out):
             return Vq, np.stack([np.zeros(k_, int), 1 + i_, 1 + (i_ + 1) % k_], 1)
         Vm_, Fm_ = tapa(hx + 0.008, hy + 0.008, 0.0); g.mesh(nm + '__2', Vm_, Fm_, smooth_normals(Vm_, Fm_), None, m_mold)
         Vw_, Fw_ = tapa(hx, hy, 0.003); g.mesh(nm + '__3', Vw_, Fw_, smooth_normals(Vw_, Fw_), None, m_placa)
+    POL_FARO_G = _Pol2(FARO).buffer(0.035)
     def lineas():
         key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
         fw = inv[F]; e = np.concatenate([fw[:, [0, 1]], fw[:, [1, 2]], fw[:, [2, 0]]]); e.sort(1); Lb = np.concatenate([lab, lab, lab])
@@ -367,6 +368,7 @@ def main(out):
                     sd = np.cross(tg, n_); sd /= np.linalg.norm(sd, axis=1)[:, None] + 1e-12
                     w = 0.0045 if luz else 0.003; q = p + n_ * (0.003 if luz else 0.002); k_ = len(p)
                     VV += [q - sd * w, q + sd * w]; i = np.arange(k_ - 1)
+                    cerca_faro = (p[:, 2] > 1.7) & _cxy2(POL_FARO_G, np.abs(p[:, 0]), p[:, 1]); i = i[~(cerca_faro[i] | cerca_faro[i + 1])]
                     FF += [np.stack([base_ + i, base_ + k_ + i, base_ + i + 1], 1), np.stack([base_ + k_ + i, base_ + k_ + i + 1, base_ + i + 1], 1)]; base_ += 2 * k_
             if VV:
                 Vl = np.concatenate(VV); Fl = np.concatenate(FF); cuenta[due] = cuenta.get(due, 0) + 1
@@ -492,8 +494,8 @@ def main(out):
             dd, ix_ = kd.query(q, k=60); wq = np.exp(-(dd / 0.012) ** 2) + 1e-9; wq /= wq.sum(1)[:, None]
             zz_ = (Sx[ix_, 2] * wq).sum(1); nn = (Sn[ix_] * wq[:, :, None]).sum(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-12
             return (np.stack([q[:, 0], q[:, 1], zz_], 1) + nn * (0.004 + lift)) * [sg, 1, 1]
-        pf = _Pol2(FARO); aro = pf.buffer(0.004).difference(pf.buffer(-0.007))
-        ext = np.array(pf.buffer(0.004).exterior.coords)[:-1]; inn = np.array(pf.buffer(-0.007).exterior.coords)[:-1]
+        pf = _Pol2(FARO)
+        ext = np.array(pf.buffer(0.008).exterior.coords)[:-1]; inn = np.array(pf.buffer(-0.007).exterior.coords)[:-1]
         def remu(c_, n_):
             d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[c_, c_[:1]], axis=0), axis=1))]; cc_ = np.r_[c_, c_[:1]]; t = np.linspace(0, d[-1], n_, endpoint=False)
             return np.stack([np.interp(t, d, cc_[:, 0]), np.interp(t, d, cc_[:, 1])], 1)
@@ -506,7 +508,29 @@ def main(out):
         tx = np.linspace(0.47, 0.850, 60); ty = np.interp(tx, [0.47, 0.52, 0.60, 0.70, 0.78, 0.84, 0.85], [0.685, 0.697, 0.708, 0.722, 0.737, 0.748, 0.748])
         ceja = [(a_, b_ + 0.003) for a_, b_ in zip(tx, ty)] + [(a_, b_ - 0.012 * min(1, (0.86 - a_) / 0.06 + 0.25)) for a_, b_ in zip(tx[::-1], ty[::-1])]
         Vc_, Fc_, Nc_ = relleno(ceja, p3h, 0.009, paso=0.006)
-        g.mesh('faro_' + lado + '__3', Vc_, Fc_, Nc_ * [sg, 1, 1], None, m_cromo)
+        g.mesh('faro_' + lado + '__3', Vc_, Fc_, Nc_, None, m_cromo)
+    # reflejantes de la fascia trasera: una mica roja limpia con su marco, en lugar de las rayitas rotas del escaneo
+    m_refl = g.mat('x_reflej', color=(0.62, 0.03, 0.03, 1), metal=0.1, rough=0.22, double=True)
+    for lado, sg in (('izq', 1), ('der', -1)):
+        Pr_ = V[np.unique(F[lab == 'reflejante_' + lado])] * [sg, 1, 1]
+        if len(Pr_) < 10: continue
+        fh = F[np.array([l in ('reflejante_' + lado, 'fascia_tras') for l in lab]) & (nF[:, 2] < -0.15 * np.linalg.norm(nF, axis=1)) & (cF[:, 0] * sg > 0.35) & (cF[:, 1] > 0.42) & (cF[:, 1] < 0.66)]
+        rs_ = np.random.RandomState(5); ar_ = np.linalg.norm(np.cross(V[fh[:, 1]] - V[fh[:, 0]], V[fh[:, 2]] - V[fh[:, 0]]), axis=1); pk = rs_.choice(len(fh), 40000, p=ar_ / ar_.sum())
+        u_ = rs_.rand(40000, 2); fl_ = u_.sum(1) > 1; u_[fl_] = 1 - u_[fl_]
+        Sx = (V[fh[pk, 0]] + (V[fh[pk, 1]] - V[fh[pk, 0]]) * u_[:, :1] + (V[fh[pk, 2]] - V[fh[pk, 0]]) * u_[:, 1:]) * [sg, 1, 1]
+        Sn = np.cross(V[fh[pk, 1]] - V[fh[pk, 0]], V[fh[pk, 2]] - V[fh[pk, 0]]) * [sg, 1, 1]; Sn /= np.linalg.norm(Sn, axis=1)[:, None] + 1e-12
+        Sn *= np.sign(-Sn[:, 2:3] + 1e-9)        # todas hacia atrás (afuera)
+        kd2 = cKDTree(Sx[:, :2])
+        def p3r(q, lift, kd2=kd2, Sx=Sx, Sn=Sn, sg=sg):
+            dd, ix_ = kd2.query(q, k=60); wq = np.exp(-(dd / 0.012) ** 2) + 1e-9; wq /= wq.sum(1)[:, None]
+            zz_ = (Sx[ix_, 2] * wq).sum(1); nn = (Sn[ix_] * wq[:, :, None]).sum(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-12
+            return (np.stack([q[:, 0], q[:, 1], zz_], 1) + nn * (0.004 + lift)) * [sg, 1, 1]
+        cl_ = np.polyfit(Pr_[:, 0], Pr_[:, 1], 1); xa, xb = np.percentile(Pr_[:, 0], 3), np.percentile(Pr_[:, 0], 97)
+        from shapely.geometry import LineString as _Ls
+        eje_ = _Ls([(xa + 0.012, np.polyval(cl_, xa + 0.012)), (xb - 0.012, np.polyval(cl_, xb - 0.012))])
+        for suf, anc, lf, mat_ in (('__2', 0.019, 0.0, m_mold), ('__3', 0.011, 0.004, m_refl)):
+            Vq_, Fq_, Nq_ = relleno(list(eje_.buffer(anc).exterior.coords)[:-1], p3r, lf, paso=0.008)
+            g.mesh('reflejante_' + lado + suf, Vq_, Fq_ if sg > 0 else Fq_[:, ::-1], Nq_, None, mat_)
     print('frente: ala, emblema, marcos y cejas listos')
     # molduras y postes de las ventanas laterales: piezas propias (se venden sueltas), trazadas con líneas limpias sobre una superficie lisa
     m_piano = g.mat('piano', color=(0.012, 0.013, 0.015, 1), metal=0.0, rough=0.07, double=True)
