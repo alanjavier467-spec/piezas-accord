@@ -111,7 +111,7 @@ def main(out):
     tex2 = cv2.resize(tex4, (2048, 2048), interpolation=cv2.INTER_AREA)
     cv2.imwrite(outdir + '/tex2k.webp', tex2, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(outdir + '/tex4k.webp', tex4, [cv2.IMWRITE_WEBP_QUALITY, 86])
     R = 2048; reg = np.zeros((R, R), np.uint8)
-    NOTINT = ('rueda', 'faro', 'calavera', 'calaint', 'reflejante', 'placa', 'parrilla', 'rejilla', 'escape', 'moldura_salp', '_')
+    NOTINT = ('rueda', 'faro', 'calavera', 'calaint', 'reflejante', 'placa', 'parrilla', 'rejilla', 'niebla', 'escape', 'moldura_salp', '_')
     tint = np.array([not l.startswith(NOTINT) for l in lab])
     P = np.stack([UV[:, 0] * R, (1 - UV[:, 1]) * R], 1)
     for f in F[tint]: cv2.fillConvexPoly(reg, P[f].astype(np.int32), 255)
@@ -150,19 +150,35 @@ def main(out):
     from shapely.geometry import Polygon as _Pol2
     from shapely import contains_xy as _cxy2
     # faros: dentro de su contorno real NO se pinta nada (ahí lo blanco es mica y cromo); solo se pinta la lámina que el corte les dejó por fuera
-    pol_f = _Pol2(FARO).buffer(-0.004); zf_ = np.zeros((R, R), np.uint8)
-    for f in F[np.array([l.startswith('faro') for l in lab])]:
-        pt = P[f]; bx0, by0 = np.floor(pt.min(0)).astype(int); bx1, by1 = np.ceil(pt.max(0)).astype(int) + 1
-        if bx1 - bx0 < 1 or by1 - by0 < 1: continue
-        gx_, gy_ = np.meshgrid(np.arange(bx0, bx1) + 0.5, np.arange(by0, by1) + 0.5); q_ = np.stack([gx_.ravel(), gy_.ravel()], 1)
-        T_ = np.array([pt[1] - pt[0], pt[2] - pt[0]]).T
-        if abs(np.linalg.det(T_)) < 1e-9: continue
-        uv_ = np.linalg.solve(T_, (q_ - pt[0]).T).T; ins = (uv_[:, 0] >= -0.02) & (uv_[:, 1] >= -0.02) & (uv_.sum(1) <= 1.02)
-        w3 = V[f[0]] + np.outer(uv_[:, 0], V[f[1]] - V[f[0]]) + np.outer(uv_[:, 1], V[f[2]] - V[f[0]])
-        fuera_ = ins & ~_cxy2(pol_f, np.abs(w3[:, 0]), w3[:, 1])
-        qi = q_[fuera_].astype(int); ok_ = (qi[:, 0] >= 0) & (qi[:, 0] < R) & (qi[:, 1] >= 0) & (qi[:, 1] < R); zf_[qi[ok_, 1], qi[ok_, 0]] = 1
+    def pinta_fuera(pref, pol_):
+        """de las mallas `pref`, marca los pixeles cuya posición real (|x|, y) cae FUERA del contorno pol_"""
+        zf_ = np.zeros((R, R), np.uint8)
+        for f in F[np.array([l.startswith(pref) for l in lab])]:
+            pt = P[f]; bx0, by0 = np.floor(pt.min(0)).astype(int); bx1, by1 = np.ceil(pt.max(0)).astype(int) + 1
+            if bx1 - bx0 < 1 or by1 - by0 < 1: continue
+            gx_, gy_ = np.meshgrid(np.arange(bx0, bx1) + 0.5, np.arange(by0, by1) + 0.5); q_ = np.stack([gx_.ravel(), gy_.ravel()], 1)
+            T_ = np.array([pt[1] - pt[0], pt[2] - pt[0]]).T
+            if abs(np.linalg.det(T_)) < 1e-9: continue
+            uv_ = np.linalg.solve(T_, (q_ - pt[0]).T).T; ins = (uv_[:, 0] >= -0.02) & (uv_[:, 1] >= -0.02) & (uv_.sum(1) <= 1.02)
+            w3 = V[f[0]] + np.outer(uv_[:, 0], V[f[1]] - V[f[0]]) + np.outer(uv_[:, 1], V[f[2]] - V[f[0]])
+            fuera_ = ins & ~_cxy2(pol_, np.abs(w3[:, 0]), w3[:, 1])
+            qi = q_[fuera_].astype(int); ok_ = (qi[:, 0] >= 0) & (qi[:, 0] < R) & (qi[:, 1] >= 0) & (qi[:, 1] < R); zf_[qi[ok_, 1], qi[ok_, 0]] = 1
+        return zf_
+    zf_ = pinta_fuera('faro', _Pol2(FARO).buffer(-0.004))
     mk = np.maximum(mk, np.clip(cv2.GaussianBlur((zf_ & blanco).astype(np.float32), (0, 0), 0.8) * 1.4, 0, 1))
-    for pref in ('calavera', 'calaint', 'niebla', 'reflejante', 'rejilla'):
+    # luz de niebla: su hueco negro (con la lámpara adentro) no se pinta; el contorno del hueco sale de dónde está lo negro en el escaneo
+    from shapely.geometry import MultiPoint as _Mp
+    fn_ = F[np.array([l.startswith('niebla') for l in lab])]; rs_ = np.random.RandomState(11)
+    ar_ = np.linalg.norm(np.cross(V[fn_[:, 1]] - V[fn_[:, 0]], V[fn_[:, 2]] - V[fn_[:, 0]]), axis=1); pk = rs_.choice(len(fn_), 80000, p=ar_ / ar_.sum())
+    u_ = rs_.rand(80000, 2); fl_ = u_.sum(1) > 1; u_[fl_] = 1 - u_[fl_]
+    bar_ = lambda A_: A_[fn_[pk, 0]] + (A_[fn_[pk, 1]] - A_[fn_[pk, 0]]) * u_[:, :1] + (A_[fn_[pk, 2]] - A_[fn_[pk, 0]]) * u_[:, 1:]
+    Wn = bar_(V); Pn = bar_(P).astype(int).clip(0, R - 1); osc_n = lum[Pn[:, 1], Pn[:, 0]] < 70
+    pn_ = np.unique(np.round(np.stack([np.abs(Wn[osc_n, 0]), Wn[osc_n, 1]], 1) / 0.006).astype(int), axis=0) * 0.006        # lo negro, en cuadrícula de 6 mm (pocos puntos: engordarlos todos tronaba la memoria)
+    hueco_n = _Mp(pn_).buffer(0.022, 4).buffer(-0.016)     # lo negro, engordado para que cubra la lámpara que lleva adentro
+    print('hueco de la niebla (|x|, y):', np.round(hueco_n.bounds, 3))
+    zn_ = pinta_fuera('niebla', hueco_n)
+    mk = np.maximum(mk, np.clip(cv2.GaussianBlur((zn_ & blanco).astype(np.float32), (0, 0), 0.8) * 1.4, 0, 1))
+    for pref in ('calavera', 'calaint', 'reflejante', 'rejilla'):
         sel_ = np.array([l.startswith(pref) for l in lab]); rl = np.zeros((R, R), np.uint8)
         for f in F[sel_]: cv2.fillConvexPoly(rl, P[f].astype(np.int32), 255)
         orilla_ = (rl > 0) & (cv2.erode(rl, np.ones((kk2, kk2), np.uint8), iterations=2) == 0)
