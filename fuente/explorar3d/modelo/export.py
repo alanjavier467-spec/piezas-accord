@@ -144,9 +144,25 @@ def main(out):
     fino = cv2.GaussianBlur(fino.astype(np.float32), (0, 0), 1.0)
     mk = np.where(zona > 0, reg / 255.0 * (1 - np.clip(fino * 1.5, 0, 1)), mk)
     # faros y calaveras: el corte del escaneo les dejó pegada una orilla de lámina (blanca); esa orilla sí se pinta del color del carro
-    hsv = cv2.cvtColor(tex2, cv2.COLOR_BGR2HSV); blanco = ((hsv[:, :, 1] < 46) & (hsv[:, :, 2] > 125)).astype(np.uint8)
     kk2 = max(3, int(R / 2048 * 9)) | 1
-    for pref in ('faro', 'calavera', 'calaint', 'niebla', 'reflejante'):
+    hsv = cv2.cvtColor(tex2, cv2.COLOR_BGR2HSV); blanco = ((hsv[:, :, 1] < 46) & (hsv[:, :, 2] > 125)).astype(np.uint8)
+    FARO = [(0.405, 0.602), (0.43, 0.655), (0.47, 0.685), (0.52, 0.697), (0.60, 0.708), (0.70, 0.722), (0.78, 0.737), (0.84, 0.748), (0.868, 0.745), (0.885, 0.715), (0.885, 0.675), (0.868, 0.648), (0.80, 0.630), (0.70, 0.605), (0.60, 0.578), (0.52, 0.560), (0.47, 0.560), (0.43, 0.580)]
+    from shapely.geometry import Polygon as _Pol2
+    from shapely import contains_xy as _cxy2
+    # faros: dentro de su contorno real NO se pinta nada (ahí lo blanco es mica y cromo); solo se pinta la lámina que el corte les dejó por fuera
+    pol_f = _Pol2(FARO).buffer(-0.004); zf_ = np.zeros((R, R), np.uint8)
+    for f in F[np.array([l.startswith('faro') for l in lab])]:
+        pt = P[f]; bx0, by0 = np.floor(pt.min(0)).astype(int); bx1, by1 = np.ceil(pt.max(0)).astype(int) + 1
+        if bx1 - bx0 < 1 or by1 - by0 < 1: continue
+        gx_, gy_ = np.meshgrid(np.arange(bx0, bx1) + 0.5, np.arange(by0, by1) + 0.5); q_ = np.stack([gx_.ravel(), gy_.ravel()], 1)
+        T_ = np.array([pt[1] - pt[0], pt[2] - pt[0]]).T
+        if abs(np.linalg.det(T_)) < 1e-9: continue
+        uv_ = np.linalg.solve(T_, (q_ - pt[0]).T).T; ins = (uv_[:, 0] >= -0.02) & (uv_[:, 1] >= -0.02) & (uv_.sum(1) <= 1.02)
+        w3 = V[f[0]] + np.outer(uv_[:, 0], V[f[1]] - V[f[0]]) + np.outer(uv_[:, 1], V[f[2]] - V[f[0]])
+        fuera_ = ins & ~_cxy2(pol_f, np.abs(w3[:, 0]), w3[:, 1])
+        qi = q_[fuera_].astype(int); ok_ = (qi[:, 0] >= 0) & (qi[:, 0] < R) & (qi[:, 1] >= 0) & (qi[:, 1] < R); zf_[qi[ok_, 1], qi[ok_, 0]] = 1
+    mk = np.maximum(mk, np.clip(cv2.GaussianBlur((zf_ & blanco).astype(np.float32), (0, 0), 0.8) * 1.4, 0, 1))
+    for pref in ('calavera', 'calaint', 'niebla', 'reflejante', 'rejilla'):
         sel_ = np.array([l.startswith(pref) for l in lab]); rl = np.zeros((R, R), np.uint8)
         for f in F[sel_]: cv2.fillConvexPoly(rl, P[f].astype(np.int32), 255)
         orilla_ = (rl > 0) & (cv2.erode(rl, np.ones((kk2, kk2), np.uint8), iterations=2) == 0)
@@ -317,10 +333,10 @@ def main(out):
         o = np.lexsort((e[:, 1], e[:, 0])); e = e[o]; Lb = Lb[o]
         dif = (e[1:] == e[:-1]).all(1) & (Lb[1:] != Lb[:-1])
         PRI = ('puerta', 'cofre', 'cajuela', 'tapa_gas', 'faro', 'calaint', 'calavera', 'niebla', 'fascia', 'salpicadera', 'estribo', 'costado')
-        MOV = ('puerta', 'cofre', 'cajuela', 'tapa_gas', 'fascia'); LUZ = ('faro', 'calaint', 'calavera', 'niebla')
+        MOV = ('puerta', 'cofre', 'cajuela', 'tapa_gas', 'fascia'); LUZ = ('calaint', 'calavera', 'niebla')
         grupos = {}
         for (a_, b_), la, lb in zip(e[:-1][dif], Lb[:-1][dif], Lb[1:][dif]):
-            if la.startswith(('_', 'manija', 'espejo', 'antena')) or lb.startswith(('_', 'manija', 'espejo', 'antena')): continue
+            if la.startswith(('_', 'manija', 'espejo', 'antena', 'faro')) or lb.startswith(('_', 'manija', 'espejo', 'antena', 'faro')): continue
             luz = la.startswith(LUZ) or lb.startswith(LUZ)
             if not luz and not ((la.startswith(MOV) or lb.startswith(MOV)) and la.startswith(PAINT) and lb.startswith(PAINT)): continue
             if la.startswith(LUZ) and lb.startswith(LUZ): continue
@@ -413,6 +429,85 @@ def main(out):
     fn_ = np.cross(Ve[Fe[:, 1]] - Ve[Fe[:, 0]], Ve[Fe[:, 2]] - Ve[Fe[:, 0]]); Vx = Ve[Fe].reshape(-1, 3); Nx = np.repeat(fn_ / (np.linalg.norm(fn_, axis=1)[:, None] + 1e-12), 3, 0)
     g.mesh('emblema_tras', Vx, np.arange(len(Vx)).reshape(-1, 3), Nx, None, m_cromo)
     print('moldura de cajuela: sale', round(base * 1000, 1), 'mm sobre la superficie lisa; puntos usados %', round(100 * okc.mean()))
+    # ===== FRENTE: ala cromada de la parrilla, ceja cromada sobre cada faro, emblema y marco negro del faro (trazados sobre el escaneo visto de frente) =====
+    from scipy.spatial import Delaunay as _Del2
+    def sup_frente(Pp, base_fn):
+        okp = np.ones(len(Pp), bool)
+        for _ in range(4):
+            cf = np.linalg.lstsq(base_fn(Pp[okp, 0], Pp[okp, 1]), Pp[okp, 2], rcond=None)[0]
+            rs_ = Pp[:, 2] - base_fn(Pp[:, 0], Pp[:, 1]) @ cf; okp = np.abs(rs_) < 0.015
+        alto = float(np.percentile(rs_[okp], 97))
+        def p3f(q, lift):
+            x_, y_ = q[:, 0], q[:, 1]; z_ = base_fn(x_, y_) @ cf
+            e_ = 1e-3; gx = (base_fn(x_ + e_, y_) @ cf - z_) / e_; gy = (base_fn(x_, y_ + e_) @ cf - z_) / e_
+            nn = np.stack([-gx, -gy, np.ones_like(gx)], 1); nn /= np.linalg.norm(nn, axis=1)[:, None]
+            return np.stack([x_, y_, z_], 1) + nn * (alto + lift)
+        return p3f
+    def relleno(poly, p3f, lift, paso=0.012, bisel=0.004):
+        pl = _Pol2(poly).buffer(0); ext = np.array(pl.exterior.coords)[:-1]
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[ext, ext[:1]], axis=0), axis=1))]; t = np.arange(0, d[-1], paso * 0.6); ee = np.r_[ext, ext[:1]]
+        con = suave(np.stack([np.interp(t, d, ee[:, 0]), np.interp(t, d, ee[:, 1])], 1), 2)
+        pc = _Pol2(con).buffer(0); x0_, y0_, x1_, y1_ = pc.bounds; gx, gy = np.meshgrid(np.arange(x0_, x1_, paso), np.arange(y0_, y1_, paso)); gp = np.stack([gx.ravel(), gy.ravel()], 1)
+        gp = gp[_cxy2(pc.buffer(-paso * 0.45), gp[:, 0], gp[:, 1])]; pts = np.concatenate([con, gp]) if len(gp) else con
+        tri = _Del2(pts).simplices; ctr = pts[tri].mean(1); tri = tri[_cxy2(pc.buffer(0.0003), ctr[:, 0], ctr[:, 1])]
+        Vv = p3f(pts, lift); Nn = p3f(pts, lift + 1.0) - Vv
+        return Vv, tri, Nn / (np.linalg.norm(Nn, axis=1)[:, None] + 1e-12)
+    def espejo_x(Vv, Ff): Vm = Vv.copy(); Vm[:, 0] *= -1; return np.concatenate([Vv, Vm]), np.concatenate([Ff, Ff[:, ::-1] + len(Vv)])
+    Bf = lambda x, y: np.stack([np.ones_like(x), x * x, y, y * y, x * x * y, x ** 4], 1)
+    cF = V[F].mean(1); nF = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    # ala cromada: la barra de arriba de la parrilla, de punta a punta, que se adelgaza hacia los faros
+    Pw = V[np.unique(F[(lab == 'parrilla') & (cF[:, 1] > 0.63) & (nF[:, 2] > 0)])]
+    p3w = sup_frente(Pw, Bf)
+    ala = [(0.0, 0.691), (0.2, 0.693), (0.4, 0.699), (0.50, 0.704), (0.47, 0.684), (0.43, 0.669), (0.30, 0.660), (0.0, 0.655)]
+    ala = ala + [(-x_, y_) for x_, y_ in reversed(ala[1:-1])]
+    Vv, Ff, Nn_ = relleno(ala, p3w, 0.006); g.mesh('parrilla__2', Vv, Ff, Nn_, None, m_cromo)
+    # emblema del frente (más grande que el de atrás), cromado y en relieve, sobre la parrilla
+    Pe = V[np.unique(F[(lab == 'parrilla') & (np.abs(cF[:, 0]) < 0.12) & (cF[:, 1] > 0.53) & (cF[:, 1] < 0.67) & (nF[:, 2] > 0)])]
+    p3e = sup_frente(Pe, lambda x, y: np.stack([np.ones_like(x), y], 1))
+    ex, ey, cy_ = 0.060, 0.047, 0.603; bt = 0.010; partes = []
+    ro = np.stack([ex * sq(np.cos(th_), 0.45), cy_ + ey * sq(np.sin(th_), 0.45)], 1); ri = np.stack([(ex - bt) * sq(np.cos(th_), 0.45), cy_ + (ey - bt) * sq(np.sin(th_), 0.45)], 1)
+    Vm_ = np.concatenate([p3e(ro, 0.002), p3e(ro, 0.020), p3e(ri, 0.020), p3e(ri, 0.002)])
+    Fm_ = np.concatenate([np.stack([r * kq + jq, (r + 1) * kq + iq, r * kq + iq], 1) for r in range(3)] + [np.stack([r * kq + jq, (r + 1) * kq + jq, (r + 1) * kq + iq], 1) for r in range(3)])
+    partes.append((Vm_, Fm_))
+    for (x0, x1, y0, y1) in ((-0.031, -0.017, cy_ - 0.028, cy_ + 0.028), (0.017, 0.031, cy_ - 0.028, cy_ + 0.028), (-0.017, 0.017, cy_ - 0.007, cy_ + 0.007)):
+        q = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); Vb_ = np.concatenate([p3e(q, 0.002), p3e(q, 0.019)])
+        partes.append((Vb_, np.array([(4, 6, 5), (4, 7, 6), (0, 5, 1), (0, 4, 5), (1, 6, 2), (1, 5, 6), (2, 7, 3), (2, 6, 7), (3, 4, 0), (3, 7, 4)])))
+    Ve = []; Fe = []; b0 = 0
+    for Vp, Fp in partes: Ve.append(Vp); Fe.append(Fp + b0); b0 += len(Vp)
+    Ve = np.concatenate(Ve); Fe = np.concatenate(Fe)
+    fn_ = np.cross(Ve[Fe[:, 1]] - Ve[Fe[:, 0]], Ve[Fe[:, 2]] - Ve[Fe[:, 0]]); Vx = Ve[Fe].reshape(-1, 3); Nx = np.repeat(fn_ / (np.linalg.norm(fn_, axis=1)[:, None] + 1e-12), 3, 0)
+    g.mesh('parrilla__3', Vx, np.arange(len(Vx)).reshape(-1, 3), Nx, None, m_cromo)
+    Vf_ = np.concatenate([p3e(np.array([[0.0, cy_]]), 0.008), p3e(ro * [1.04, 1] + [0, 0], 0.008)]); Vf_[1:, 1] = cy_ + (Vf_[1:, 1] - cy_) * 1.04
+    Ff_ = np.stack([np.zeros(kq, int), 1 + jq, 1 + iq], 1); g.mesh('parrilla__4', Vf_, Ff_, smooth_normals(Vf_, Ff_), None, m_mold)
+    # faros: marco negro parejo por todo su contorno y la ceja cromada por arriba
+    Bh = lambda x, y: np.stack([np.ones_like(x), x, y, x * x, x * y, y * y, x ** 3, x * x * y], 1)
+    for lado, sg in (('izq', 1), ('der', -1)):
+        fh = F[np.array([l in ('faro_' + lado, 'fascia_del', 'cofre', 'salpicadera_' + lado, 'parrilla') for l in lab]) & (nF[:, 2] > 0.15 * np.linalg.norm(nF, axis=1)) & (cF[:, 0] * sg > 0.3) & (cF[:, 1] > 0.5) & (cF[:, 1] < 0.82)]
+        rs_ = np.random.RandomState(3); ar_ = np.linalg.norm(np.cross(V[fh[:, 1]] - V[fh[:, 0]], V[fh[:, 2]] - V[fh[:, 0]]), axis=1); pk = rs_.choice(len(fh), 60000, p=ar_ / ar_.sum())
+        u_ = rs_.rand(60000, 2); fl_ = u_.sum(1) > 1; u_[fl_] = 1 - u_[fl_]
+        Sx = (V[fh[pk, 0]] + (V[fh[pk, 1]] - V[fh[pk, 0]]) * u_[:, :1] + (V[fh[pk, 2]] - V[fh[pk, 0]]) * u_[:, 1:]) * [sg, 1, 1]
+        Sn = np.cross(V[fh[pk, 1]] - V[fh[pk, 0]], V[fh[pk, 2]] - V[fh[pk, 0]]) * [sg, 1, 1]; Sn /= np.linalg.norm(Sn, axis=1)[:, None] + 1e-12
+        kd = cKDTree(Sx[:, :2])
+        def p3h(q, lift):
+            dd, ix_ = kd.query(q, k=60); wq = np.exp(-(dd / 0.012) ** 2) + 1e-9; wq /= wq.sum(1)[:, None]
+            zz_ = (Sx[ix_, 2] * wq).sum(1); nn = (Sn[ix_] * wq[:, :, None]).sum(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-12
+            return (np.stack([q[:, 0], q[:, 1], zz_], 1) + nn * (0.004 + lift)) * [sg, 1, 1]
+        pf = _Pol2(FARO); aro = pf.buffer(0.004).difference(pf.buffer(-0.007))
+        ext = np.array(pf.buffer(0.004).exterior.coords)[:-1]; inn = np.array(pf.buffer(-0.007).exterior.coords)[:-1]
+        def remu(c_, n_):
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[c_, c_[:1]], axis=0), axis=1))]; cc_ = np.r_[c_, c_[:1]]; t = np.linspace(0, d[-1], n_, endpoint=False)
+            return np.stack([np.interp(t, d, cc_[:, 0]), np.interp(t, d, cc_[:, 1])], 1)
+        ext = suave(remu(ext, 160), 3); inn = remu(inn, 160); inn = np.roll(inn, -int(np.argmin(np.linalg.norm(inn - ext[0], axis=1))), 0)
+        if np.linalg.norm(inn[1] - ext[1]) > np.linalg.norm(inn[-1] - ext[1]): inn = np.r_[inn[:1], inn[:0:-1]]
+        k_ = 160; i_ = np.arange(k_); j_ = (i_ + 1) % k_
+        Vr_ = np.concatenate([p3h(ext, 0.002), p3h(0.5 * (ext + inn), 0.005), p3h(inn, 0.002)])
+        Fr_ = np.concatenate([np.stack([r * k_ + i_, (r + 1) * k_ + i_, r * k_ + j_], 1) for r in range(2)] + [np.stack([(r + 1) * k_ + i_, (r + 1) * k_ + j_, r * k_ + j_], 1) for r in range(2)])
+        g.mesh('faro_' + lado + '__2', Vr_, Fr_, smooth_normals(Vr_, Fr_), None, m_mold)
+        tx = np.linspace(0.47, 0.850, 60); ty = np.interp(tx, [0.47, 0.52, 0.60, 0.70, 0.78, 0.84, 0.85], [0.685, 0.697, 0.708, 0.722, 0.737, 0.748, 0.748])
+        ceja = [(a_, b_ + 0.003) for a_, b_ in zip(tx, ty)] + [(a_, b_ - 0.012 * min(1, (0.86 - a_) / 0.06 + 0.25)) for a_, b_ in zip(tx[::-1], ty[::-1])]
+        Vc_, Fc_, Nc_ = relleno(ceja, p3h, 0.009, paso=0.006)
+        g.mesh('faro_' + lado + '__3', Vc_, Fc_, Nc_ * [sg, 1, 1], None, m_cromo)
+    print('frente: ala, emblema, marcos y cejas listos')
     # molduras y postes de las ventanas laterales: piezas propias (se venden sueltas), trazadas con líneas limpias sobre una superficie lisa
     m_piano = g.mat('piano', color=(0.012, 0.013, 0.015, 1), metal=0.0, rough=0.07, double=True)
     def tira(nombre, mat, fa, fb, n=40, alza=0.007, panza=0.0, filas=3):
