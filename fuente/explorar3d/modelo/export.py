@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Arma accord_raw.glb con las piezas cortadas del escaneo + casco interior. Luego se optimiza con gltf-transform."""
-import numpy as np, pickle, cv2, json, struct, sys
-sys.path.insert(0, '/home/claude/scan')
+import numpy as np, pickle, cv2, json, struct, sys, os
+AQUI = os.path.dirname(os.path.abspath(__file__))      # carpeta de estos scripts; los datos intermedios van en out/
+sys.path.insert(0, AQUI)
 
 class Glb:
     def __init__(s):
@@ -64,7 +65,7 @@ GLASS = ('parabrisas', 'medallon', 'vidrio', 'aleta')
 
 def main(out):
     import os; outdir = os.path.dirname(os.path.abspath(out))
-    V, UV, F, lab, _ = pickle.load(open('/home/claude/scan/out/cut.pkl', 'rb'))
+    V, UV, F, lab, _ = pickle.load(open(AQUI + '/out/cut.pkl', 'rb'))
     # detrás de las ruedas traseras el escaneo trae una arruga en la fascia: se plancha solo esa zona
     def plancha(V, sel_f, it=40):
         key = np.round(V * 5000).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
@@ -107,7 +108,7 @@ def main(out):
     N[pi_] = Np
     g = Glb()
     # la textura va en archivos aparte (x3d/tex2k.webp y tex4k.webp) y una máscara dice qué es pintura (lo que cambia de color)
-    tex4 = cv2.imread('/home/claude/scan/out/tex.png')
+    tex4 = cv2.imread(AQUI + '/out/tex.png')
     tex2 = cv2.resize(tex4, (2048, 2048), interpolation=cv2.INTER_AREA)
     cv2.imwrite(outdir + '/tex2k.webp', tex2, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(outdir + '/tex4k.webp', tex4, [cv2.IMWRITE_WEBP_QUALITY, 86])
     R = 2048; reg = np.zeros((R, R), np.uint8)

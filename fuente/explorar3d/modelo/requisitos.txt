@@ -1,0 +1,9 @@
+numpy
+scipy
+shapely
+opencv-python-headless
+pillow
+trimesh
+pygltflib
+fast-simplification
+playwright
