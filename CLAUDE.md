@@ -5,3 +5,4 @@
 - Correcciones en una rama nueva; Alan aprueba antes de unir a `main` y publicar.
 - "AUDITA PIEZAS ACCORD" → skill `audita-piezas-accord`; el registro de pendientes está en `docs/AUDITORIA.md`.
 - Respuestas para Alan en español sencillo, sin tecnicismos innecesarios.
+- Carro 3D: todo está en `fuente/explorar3d/` (escaneo incluido); se rearma con `npm run modelo3d`. Guía completa en `docs/MANTENIMIENTO.md`.

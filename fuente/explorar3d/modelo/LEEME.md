@@ -9,4 +9,4 @@ No hace falta volver a correr esto para usar la tienda. Queda guardado por si un
 5. `export.py` arma el GLB. Luego se aligera con gltf-transform:
    `weld` → `simplify --ratio 0.6 --error 0.0003 --lock-border true` → `webp --quality 88` → `meshopt --level medium`.
 
-Las rutas dentro de los scripts apuntan a la carpeta de trabajo donde se hizo (`/home/claude/scan`); hay que ajustarlas si se vuelven a usar.
+El escaneo original está aquí mismo (`2018_honda_accord.glb`) y todo se vuelve a armar con un solo comando desde la carpeta del proyecto: `npm run modelo3d` (ver `armar.sh` y `docs/MANTENIMIENTO.md`). Los archivos intermedios quedan en `out/`, que no se sube.
