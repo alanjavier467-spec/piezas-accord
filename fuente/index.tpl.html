@@ -516,9 +516,21 @@ async function loadHist(pn){try{const sn=await getDocs(query(collection(fs,'movi
   el.innerHTML=L.length?L.map(m=>`${new Date(m.date).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})} · ${esc(m.car?carCode(m.car):'')} · ${esc(m.tipo)}: ${esc(STL[m.de]||m.de||'')} → ${esc(STL[m.a]||m.a||'')}${m.qty?' ('+m.qty+')':''} · ${esc(m.byName||'')}`).join('<br>'):'Sin movimientos registrados todavía.'}catch(e){const el=$('#hist-b');if(el)el.textContent='No se pudo cargar.'}}
 // capas (ficha, diagrama): el botón "atrás" del teléfono las cierra
 let LAYERS=0;
-function showSheet(){if(sheet.hidden){LAYERS++;history.pushState({layer:LAYERS},'')}lockBody();sheet.hidden=false}
+// «Regresar» vuelve un solo paso: menú → Lo nuevo → pieza → foto. PILA guarda las pantallas de atrás con el lugar donde ibas.
+let PILA=[],ACT=null,VOLV=false,IGN=0,NDIAS=1;
+function hoja(){const i=openIdx,id=openX;switch(SHEET){case 'nuevo':return {k:'nuevo',y:0,f:()=>openNuevo(NDIAS)};case 'menu':return {k:'menu',y:0,f:openMenu};case 'buzon':return {k:'buzon',y:0,f:openBuzon};case 'clientes':return {k:'clientes',y:0,f:openClientes};
+  case 'part':return {k:'part'+(PARTS[i]||{}).pn,y:0,f:()=>openPart(i)};case 'extra':return {k:'extra'+id,y:0,f:()=>xById(id)?openExtra(id):false}}return {k:SHEET,y:0,f:null}}
+sheet.addEventListener('scroll',()=>{if(ACT)ACT.y=sheet.scrollTop},{passive:true});
+function showSheet(){const h=hoja();
+  if(sheet.hidden){PILA=[];LAYERS++;history.pushState({layer:LAYERS},'')}
+  else if(!VOLV&&ACT&&ACT.k!==h.k){const u=PILA[PILA.length-1];
+    if(u&&u.k===h.k&&!ACT.f){PILA.pop();IGN++;history.back()}// se guardó algo y la app sola regresó a la pieza
+    else if(ACT.f){PILA.push(ACT);LAYERS++;history.pushState({layer:LAYERS},'')}}
+  ACT=h;lockBody();sheet.hidden=false}
+function vuelve(){while(PILA.length){const a=PILA.pop();VOLV=true;let ok;try{ok=a.f()}finally{VOLV=false}if(ok===false)continue;sheet.scrollTop=a.y;if(ACT)ACT.y=a.y;return}doCloseSheet()}
+function regresa(){if(PILA.length&&LAYERS>0){history.back();return}closeSheet()}
 function showZoom(){if(zoom.hidden){LAYERS++;history.pushState({layer:LAYERS},'')}zoom.hidden=false}
-function doCloseSheet(){sheet.hidden=true;SHEET='';openIdx=null;openX=null;const y=unlockBody();render();window.scrollTo(0,y)}
+function doCloseSheet(){PILA=[];ACT=null;sheet.hidden=true;SHEET='';openIdx=null;openX=null;const y=unlockBody();render();window.scrollTo(0,y)}
 // en iPhone, esconder el scroll de la página mientras ya bajaste mucho hacía que la ficha se viera recorrida
 // (mitad ficha, mitad la lista de atrás). Ahora la página se "congela" en su lugar y al cerrar regresa al mismo punto.
 let LOCKY=null;
@@ -526,7 +538,7 @@ function lockBody(){if(LOCKY!==null)return;LOCKY=window.scrollY;const b=document
 function unlockBody(){const y=LOCKY||0;LOCKY=null;const b=document.body.style;b.position='';b.top='';b.left='';b.right='';b.width='';b.overflow='';return y}
 function closeTop(){if(LAYERS>0){history.back();return}if(!zoom.hidden)zoom.hidden=true;else if(!sheet.hidden)doCloseSheet()}
 function closeSheet(){if(sheet.hidden&&zoom.hidden)return;if(LAYERS>0){history.go(-LAYERS);return}zoom.hidden=true;if(!sheet.hidden)doCloseSheet()}
-window.addEventListener('popstate',e=>{const target=(e.state&&e.state.layer)||0;const was=LAYERS;LAYERS=Math.min(LAYERS,target);if(was-LAYERS>=2){zoom.hidden=true;if(!sheet.hidden)doCloseSheet();return}if(!zoom.hidden){zoom.hidden=true;return}if(!sheet.hidden)doCloseSheet()});
+window.addEventListener('popstate',e=>{const target=(e.state&&e.state.layer)||0;if(IGN){IGN--;LAYERS=Math.min(LAYERS,target);return}const was=LAYERS;LAYERS=Math.min(LAYERS,target);if(was-LAYERS>=2){zoom.hidden=true;if(!sheet.hidden)doCloseSheet();return}if(!zoom.hidden){zoom.hidden=true;return}if(!sheet.hidden){if(PILA.length)vuelve();else doCloseSheet()}});
 function pinch(area,get,set){let d0=0,z0=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   area.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);z0=get()}},{passive:true});
   area.addEventListener('touchmove',e=>{if(e.touches.length===2&&d0){e.preventDefault();set(z0*dist(e.touches)/d0)}},{passive:false});
@@ -1008,7 +1020,7 @@ function openExtra(id){const x0=xById(id);if(!x0)return;const x=xRoot(x0);id=x.i
   sheet.insertAdjacentHTML('beforeend',ubiList());
   showSheet();sheet.scrollTop=0;document.body.style.overflow='hidden'}
 // ---- lo nuevo (dueño) ----
-function openNuevo(days){SHEET='nuevo';openIdx=null;openX=null;
+function openNuevo(days){NDIAS=days;SHEET='nuevo';openIdx=null;openX=null;
   const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-(days-1));const since=d0.toISOString();
   const G=new Map();const add=(car,key,kind,obj)=>{const g=G.get(car)||new Map();if(!g.has(key))g.set(key,{kind,obj,fotos:0});if(kind!=='x0')g.get(key).fotos++;G.set(car,g)};
   FOTOLIST.filter(f=>(f.date||'')>=since).forEach(f=>{if(f.pn&&f.pn.startsWith('X:')){const x=xById(f.pn.slice(2));if(x)add(x.car||'',f.pn,'x',x)}else{const pt=BYPN[f.pn];if(pt)add(f.car||'',f.pn,'p',pt)}});
@@ -1357,7 +1369,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
     xSibs(x).forEach(y=>{Object.assign(y,up);setDoc(doc(fs,'extras',y.id),up,{merge:true}).catch(e=>toast(errMsg(e)))});toast('Guardado');openExtra(x.id);return}
   if(d.delx){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='¿Seguro? Toca otra vez';return}
     const gs=xSibs(xById(d.delx)||{id:d.delx}).map(y=>y.id);gs.forEach(i=>deleteDoc(doc(fs,'extras',i)).catch(e=>toast(errMsg(e))));FOTOLIST.filter(f=>f.pn==='X:'+d.delx).forEach(f=>{deleteDoc(doc(fs,'fotos',f.id)).catch(()=>{});deleteDoc(doc(fs,'fotosfull',f.id)).catch(()=>{});idxSet(f.id,deleteField())});
-    EXTRAS=EXTRAS.filter(x=>!gs.includes(x.id));closeSheet();return}
+    EXTRAS=EXTRAS.filter(x=>!gs.includes(x.id));regresa();return}
   if(d.vticket){const s2=SALES.find(x=>x.id===d.vticket);if(s2)openTicket(s2,openX?{x:openX}:{i:openIdx});return}
   if('tkback' in d){const b=TKBACK;TKBACK=null;if(b&&b.x)openExtra(b.x);else if(b&&b.f)openFicha('F:'+b.f);else if(b&&b.i!=null)openPart(b.i);else closeSheet();return}
   if(d.ticket){const s2=SALES.find(x=>x.id===d.ticket);if(s2)openTicket(s2);return}
@@ -1390,7 +1402,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
     NEG=Object.assign({},NEG,{subeSug:sube,tc,pctAg});setDoc(doc(fs,'config','negocio'),{subeSug:sube,tc,pctAg},{merge:true}).catch(e=>{s2.className='status err';s2.textContent=errMsg(e)});s2.className='status ok';s2.textContent='Guardado. La tienda se actualiza en unos segundos.';pubSync();return}
   if('saveneg' in d){const g=id=>$(id).value.trim();NEG=Object.assign({},NEG,{nombre:g('#n-nombre'),tel:g('#n-tel'),wa:g('#n-wa').replace(/\D/g,''),dir:g('#n-dir'),pie:g('#n-pie')});const s2=$('#n-status');
     setDoc(doc(fs,'config','negocio'),NEG).then(()=>{},e=>{s2.className='status err';s2.textContent=errMsg(e)});s2.className='status ok';s2.textContent='Guardado';return}
-  if('close' in d){closeSheet();return}
+  if('close' in d){regresa();return}
   if('more' in d){st.limit+=40;render();return}
   if('cat' in d&&t.classList.contains('chip')){st.cat=d.cat;st.limit=40;render();return}
   if('stockonly' in d){st.onlyStock=!st.onlyStock;render();return}

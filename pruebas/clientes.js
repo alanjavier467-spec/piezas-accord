@@ -39,7 +39,7 @@ const R=[];const log=(k,ok,msg)=>{R.push({k,ok,msg});console.log((ok?'OK   ':'FA
   await p.click('[data-clback]');await p.waitForTimeout(300);const lt=await p.textContent('#cl-list');
   log('sin-duplicar',(lt.match(/Juan Pérez/g)||[]).length===0&&/Pedro Coyote/.test(lt)&&/Con cuenta/.test(lt),'Juan ya no sale aparte; Pedro sale “Con cuenta”');
   // 4) crear rápido desde el carrito y cancelar venta resta puntos
-  await p.evaluate(()=>{document.querySelector('[data-close]').click()});await p.click('button[data-tab="ventas"]');await p.waitForTimeout(300);
+  for(let k=0;k<4&&await p.$('#sheet:not([hidden]) [data-close]');k++){await p.click('#sheet [data-close]');await p.waitForTimeout(300)}/* Regresar va de a un paso */await p.click('button[data-tab="ventas"]');await p.waitForTimeout(300);
   await p.click('[data-delsale]');await p.waitForTimeout(150);await p.click('[data-delsale]').catch(()=>{});await p.waitForTimeout(500);s=await S();
   log('cancelar',s['clientes/u1'].puntos===5&&s['clientes/u1'].compras===1,'tras cancelar: '+s['clientes/u1'].puntos+' pts');
   await p.evaluate(()=>{localStorage.setItem('comanda',JSON.stringify([{pn:'',es:'Espejo',car:'',qty:1,price:'900'}]))});await p.reload();await p.waitForTimeout(2500);
