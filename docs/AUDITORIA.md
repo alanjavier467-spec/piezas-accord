@@ -101,8 +101,9 @@ Pruebas (14): `prueba`, `auditoria`, `lote`, `esperas`, `quejas`, `fotos-lista`,
 ## 2026-12-31 — La tienda no quedaba conectada con las ventas (rama `tienda-conectada`)
 | ID | Estado | Qué pasaba | Arreglo |
 |---|---|---|---|
-| D31-1 | CONFIRMADO en vivo | Con la app abierta, `publico/inventario` se publicaba completa cada ~5 s sin cambios (Firestore regresa los campos en otro orden y la comparación nunca salía igual); gasta la cuota diaria | `pubTxt()` compara con los campos ordenados |
+| D31-1 | CONFIRMADO en vivo | Con la app abierta, `publico/inventario` se publicaba completa cada ~5 s sin cambios (Firestore regresa los campos en otro orden y la comparación nunca salía igual); gasta la cuota diaria | `pubTxt()` compara con los campos ordenados; fotos y piezas agregadas con la misma fecha se ordenan por id (4 piezas tenían fotos empatadas que cambiaban de lugar en cada vuelta) |
 | D31-2 | CONFIRMADO en vivo | Con la base local del navegador dañada (`INTERNAL ASSERTION FAILED`), `setDoc` truena sin regresar promesa: no corría el plan B y la app no podía guardar nada | Plan B también en ese caso; `fsRota()`/`fsLimpia()` borran la copia dañada (solo si no hay cambios sin subir) y recargan una vez |
 | D31-3 | CONFIRMADO en prueba | Si se guardaba el teléfono antes de 4 s de vender, la tienda no se publicaba | Se publica al ocultar la app y se revisa al volver |
+| D31-4 | CONFIRMADO en vivo | Al mover una foto a otra pieza, su miniatura salía en blanco en ese equipo (la copia local solo traía el número) | Se pide completa a Firebase |
 
 Prueba nueva: `pruebas/tienda-conectada.js`. Las 15 pruebas: todo OK.
