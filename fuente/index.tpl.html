@@ -85,7 +85,7 @@ async function fsLimpia(){let k='';try{k=localStorage.getItem('fsRota')}catch(e)
   try{const pend=await lim(new Promise(r=>{const q=indexedDB.open(FSDB);q.onerror=()=>r(null);q.onsuccess=()=>{const db=q.result;try{const c=db.transaction('mutations').objectStore('mutations').count();c.onsuccess=()=>{db.close();r(c.result)};c.onerror=()=>{db.close();r(null)}}catch(e){db.close();r(e.name==='NotFoundError'?0:null)}}}),4000);
     if(pend>0){try{localStorage.removeItem('fsRota')}catch(e){}return true}// hay cambios sin subir: se abre normal para que se manden
     if(pend!==0)return false;
-    const ok=await lim(new Promise(r=>{const q=indexedDB.deleteDatabase(FSDB);q.onsuccess=()=>r(true);q.onerror=()=>r(false);q.onblocked=()=>r(false)}),4000);
+    const ok=await lim(new Promise(r=>{const q=indexedDB.deleteDatabase(FSDB);q.onsuccess=()=>r(true);q.onerror=()=>r(false)}),4000);// «bloqueada» suele durar un instante (se está cerrando la conexión): se espera, hasta 4 s
     if(ok)try{localStorage.removeItem('fsRota')}catch(e){}return !!ok}catch(e){return false}}
 const FSOK=await fsLimpia();
 const fs=initializeFirestore(fb,FSOK?{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}:{});

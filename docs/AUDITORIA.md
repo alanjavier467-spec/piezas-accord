@@ -105,5 +105,6 @@ Pruebas (14): `prueba`, `auditoria`, `lote`, `esperas`, `quejas`, `fotos-lista`,
 | D31-2 | CONFIRMADO en vivo | Con la base local del navegador dañada (`INTERNAL ASSERTION FAILED`), `setDoc` truena sin regresar promesa: no corría el plan B y la app no podía guardar nada | Plan B también en ese caso; `fsRota()`/`fsLimpia()` borran la copia dañada (solo si no hay cambios sin subir) y recargan una vez |
 | D31-3 | CONFIRMADO en prueba | Si se guardaba el teléfono antes de 4 s de vender, la tienda no se publicaba | Se publica al ocultar la app y se revisa al volver |
 | D31-4 | CONFIRMADO en vivo | Al mover una foto a otra pieza, su miniatura salía en blanco en ese equipo (la copia local solo traía el número) | Se pide completa a Firebase |
+| D31-5 | CONFIRMADO con la librería real | La reparación se daba por fallida por un aviso pasajero («blocked») y el equipo se quedaba sin copia para trabajar sin señal | Espera hasta 4 s a que termine |
 
-Prueba nueva: `pruebas/tienda-conectada.js`. Las 15 pruebas: todo OK.
+Pruebas nuevas: `tienda-conectada`, `venta-tienda` (vende y cancela las 39 piezas del lote con botones) y `base-real` (librería real de Firestore, sin tocar Firebase). Las 17: todo OK.
