@@ -337,7 +337,18 @@ const okPinNuevo=p=>/^\d{6}$/.test(p);       // PIN nuevo o cambiado: 6 números
 let PIN4=false;try{PIN4=sessionStorage.getItem('pin4')==='1'}catch(e){}
 const fb=initializeApp(CFG);
 const auth=getAuth(fb);
-const fs=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+// Si la vez pasada la copia local del navegador quedó dañada (ver `fsRota`), se borra antes de abrirla; se vuelve a bajar sola.
+// Nunca se borra si tiene cambios sin subir. Si no se puede borrar, esta vez se trabaja directo con internet, sin copia local.
+const FSDB='firestore/[DEFAULT]/'+CFG.projectId+'/main';
+async function fsLimpia(){let k='';try{k=localStorage.getItem('fsRota')}catch(e){}if(!k)return true;
+  const lim=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+  try{const pend=await lim(new Promise(r=>{const q=indexedDB.open(FSDB);q.onerror=()=>r(null);q.onsuccess=()=>{const db=q.result;try{const c=db.transaction('mutations').objectStore('mutations').count();c.onsuccess=()=>{db.close();r(c.result)};c.onerror=()=>{db.close();r(null)}}catch(e){db.close();r(e.name==='NotFoundError'?0:null)}}}),4000);
+    if(pend>0){try{localStorage.removeItem('fsRota')}catch(e){}return true}// hay cambios sin subir: se abre normal para que se manden
+    if(pend!==0)return false;
+    const ok=await lim(new Promise(r=>{const q=indexedDB.deleteDatabase(FSDB);q.onsuccess=()=>r(true);q.onerror=()=>r(false);q.onblocked=()=>r(false)}),4000);
+    if(ok)try{localStorage.removeItem('fsRota')}catch(e){}return !!ok}catch(e){return false}}
+const FSOK=await fsLimpia();
+const fs=initializeFirestore(fb,FSOK?{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}:{});
 
 const D=await fetch('data.json').then(r=>r.json());
 // piezas eliminadas del catálogo por el creador (se guarda en config/catalogo; aquí la copia del teléfono)
@@ -461,7 +472,7 @@ const Quejas=(()=>{
   return {init,abrir,cerrar,pinta,TIPOS}})();
 
 const BUS=mkBuscador(norm,PARTS.map(p=>p.es+' '+p.en).concat(SECS.map(s=>s.es+' '+s.en)));let CORR={};
-const VERSION='20261229-1123';
+const VERSION='20261231-0031';
 const BYPN={};PARTS.forEach((p,i)=>{p.i=i;p.key=norm(p.es+' '+p.en+' '+SECS[p.s].es+' '+SECS[p.s].en+' '+p.n);p.pnk=p.pn.replace(/-/g,'').toLowerCase();if(!BYPN[p.pn])BYPN[p.pn]=p});
 const UPN=Object.keys(BYPN);
 const EXT={'NH731P':'Negro cristal perlado','NH883P':'Blanco platino perlado','NH830M':'Plata lunar metálico','NH797M':'Gris acero metálico','R94':'Rojo San Marino','B575P':'Azul noche perlado'};
@@ -1015,7 +1026,7 @@ function openMenu(){SHEET='menu';
      ${RESENAS.length?RESENAS.map(r=>`<div class="carrow"><span class="carcode" style="font-size:13px">${'★'.repeat(r.estrellas)}</span><div style="min-width:0"><b>${esc(r.nombre||'Cliente')}</b>${r.oculta?' <span class="st st-revisar">Oculta</span>':''}<br><span class="hint">${esc(r.texto||'')} · ${fmtDate((r.date||'').slice(0,10))}</span></div>
       <div style="display:grid;gap:6px"><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rhide="${r.id}">${r.oculta?'Mostrar':'Ocultar'}</button><button class="btn ghost" style="padding:8px 10px;font-size:13px" data-rdel="${r.id}">Borrar</button></div></div>`).join(''):'<p class="hint" style="margin:0">Aún no hay reseñas.</p>'}</details>`:''}
    <button class="btn ghost" data-logout>Cerrar sesión</button>
-   <p class="note">Versión 20261229-1123</p></div>`;
+   <p class="note">Versión 20261231-0031</p></div>`;
   showSheet();renderOffline();if(OWN)checkLote()}
 // ---- escrituras ----
 const toast=m=>{const el=document.createElement('div');el.className='card';el.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;max-width:520px;margin:0 auto;box-shadow:var(--shadow)';el.textContent=m;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)};
@@ -1525,6 +1536,10 @@ async function restore(file){const stt=$('#bk-status');try{const J=JSON.parse(aw
   stt.className='status ok';stt.textContent='Respaldo restaurado.';rsArmed=null}catch(e){stt.className='status err';stt.textContent='No se pudo: '+(e.message||e)}}
 // ---- página pública: resumen de lo disponible ----
 const WA_DEF='6142737975';const fixWa=w=>{w=String(w||'').replace(/\D/g,'');return !w||w==='6142637975'?WA_DEF:w};let PUBLAST=null,pubT=null,PUBERR=0,LOADED=new Set(),CACHE=new Set();
+// texto para comparar lo publicado con lo nuevo. Firestore regresa los campos en otro orden: sin ordenarlos, la app creía que
+// siempre había cambios y publicaba la tienda completa cada 5 segundos (gastaba la cuota diaria).
+const orden=v=>Array.isArray(v)?v.map(orden):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,orden(v[k])])):v;
+const pubTxt=o=>{const c=Object.assign({},o);delete c.t;return JSON.stringify(orden(c))};
 // marca si una fuente ya llegó del servidor; mientras alguna venga de la caché del teléfono, no se publica la tienda
 const srv=(k,s)=>{if(s&&s.metadata&&s.metadata.fromCache)CACHE.add(k);else{CACHE.delete(k);LOADED.add(k)}};
 const pubURL=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'tienda.html';
@@ -1550,16 +1565,32 @@ function pubSnapshot(){const items=[],rev=[];
   const cars=carsSorted().filter(c=>c.year&&!/^bod/i.test(c.code||'')&&!/bodega/i.test(c.id)).map(c=>({code:c.code,year:c.year||'',ver:c.ver||'',color:EXT[c.color]||'',foto:c.foto||'',n:items.filter(it=>String(it[3]).split(',').includes(c.code)).length}));
   const P0=NEG.promo;const promo=P0&&P0.on?{n:P0.n||'Promoción',pct:+P0.pct,ini:P0.ini,fin:P0.fin,todo:!!P0.todo,sel:P0.todo?[]:(P0.sel||[]).slice(0,400)}:null;
   const ml=mlMap();return {v:3,pc:1,fsug:fSug(),pag:pagPct(),tc:tcNow(),promo,ml,cars,wa:fixWa(NEG.wa||NEG.tel),nombre:NEG.nombre||'',dir:NEG.dir||'',pie:NEG.pie||'',items:items.map(a=>JSON.stringify(a)),xs:xs.map(a=>JSON.stringify(a)),rev,borr:Object.keys(BORR).sort()}}
-function pubSync(){setTimeout(autoRev2mala,1500);clearTimeout(pubT);pubT=setTimeout(()=>{if(NEWV)return;// una app vieja no publica la tienda: taparía lo que puso la versión nueva
-  mlSeedAlt();mlPub();if(!ME||CACHE.size||!navigator.onLine||!['carros','estado','precios','fotos','extras','config','publico'].every(k=>LOADED.has(k)))return;
-  const snap=pubSnapshot();const js=JSON.stringify(snap);if(js===PUBLAST)return;PUBLAST=js;
+// la base local del navegador se dañó: se avisa y, si no hay venta a medias, se recarga una vez para repararla sola
+const esRota=e=>/INTERNAL ASSERTION FAILED/.test(String((e&&e.message)||e||''));
+let ROTA=false;function fsRota(){if(ROTA)return;ROTA=true;let ult=0;try{ult=+localStorage.getItem('fsRotaT')||0;localStorage.setItem('fsRota','1')}catch(e){return}
+  if(Date.now()-ult<10*60*1000){if(ME)toast('Este equipo no puede guardar cambios. Cierra las otras pestañas de la app y ábrela de nuevo.');return}
+  const ir=()=>{if(CART.length||!sheet.hidden||COBRANDO||!navigator.onLine){setTimeout(ir,4000);return}try{localStorage.setItem('fsRotaT',String(Date.now()))}catch(e){}location.reload()};setTimeout(ir,1500)}
+window.addEventListener('error',e=>{if(/INTERNAL ASSERTION FAILED/.test(String(e.message||'')))fsRota()});
+window.addEventListener('unhandledrejection',e=>{if(/INTERNAL ASSERTION FAILED/.test(String((e.reason&&e.reason.message)||'')))fsRota()});
+const pubListo=()=>!NEWV&&ME&&!CACHE.size&&navigator.onLine&&['carros','estado','precios','fotos','extras','config','publico'].every(k=>LOADED.has(k));
+function pubSync(){setTimeout(autoRev2mala,1500);clearTimeout(pubT);pubT=setTimeout(pubYa,4000)}
+function pubYa(){clearTimeout(pubT);pubT=null;if(NEWV)return;// una app vieja no publica la tienda: taparía lo que puso la versión nueva
+  try{mlSeedAlt();mlPub()}catch(e){console.warn('ml',e)}// una falla aquí no debe detener la tienda
+  if(!pubListo())return;
+  const snap=pubSnapshot();const js=pubTxt(snap);if(js===PUBLAST)return;PUBLAST=js;
   const data=Object.assign({t:new Date().toISOString()},snap);
-  setDoc(doc(fs,'publico','inventario'),data).then(()=>{PUBERR=0},async e=>{console.warn('pub',e);
+  const falla=async e=>{console.warn('pub',e);const rota=esRota(e);
     // plan B: si la base local del navegador falla (IndexedDB), se manda directo a Firebase por internet
-    if(OWN)try{await pubREST(data);PUBERR=0;console.info('pub: enviada por el plan B');return}catch(e2){console.warn('pub REST',e2)}
+    if(OWN)try{await pubREST(data);PUBERR=0;console.info('pub: enviada por el plan B');if(rota)fsRota();return}catch(e2){console.warn('pub REST',e2)}
+    if(rota){PUBLAST=null;fsRota();return}
     PUBLAST=null;PUBERR++;
     // falla pasajera (p. ej. la base del teléfono ocupada): reintenta sola hasta 3 veces; solo avisa si sigue fallando
-    if(PUBERR<=3)setTimeout(pubSync,15000*PUBERR);else if(OWN)toast('No se pudo actualizar la tienda: '+(e.code||e.message))})},4000)}
+    if(PUBERR<=3)setTimeout(pubSync,15000*PUBERR);else if(OWN)toast('No se pudo actualizar la tienda: '+(e.code||e.message))};
+  // con la base dañada setDoc truena de inmediato (no regresa promesa): también va al plan B
+  let w;try{w=setDoc(doc(fs,'publico','inventario'),data)}catch(e){falla(e);return}
+  w.then(()=>{PUBERR=0},falla)}
+// al vender y guardar el teléfono enseguida, la tienda se publica en ese momento; al volver a la app se revisa otra vez
+document.addEventListener('visibilitychange',()=>{if(!ME)return;if(document.hidden){if(pubT)pubYa()}else pubSync()});
 // escribe publico/inventario con la API web de Firestore (mismo permiso: la cuenta del dueño)
 const fsV=v=>v==null?{nullValue:null}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):typeof v==='string'?{stringValue:v}:Array.isArray(v)?{arrayValue:{values:v.map(fsV)}}:{mapValue:{fields:Object.fromEntries(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,fsV(x)]))}};
 async function pubREST(data){const u=auth.currentUser;if(!u||!fb.options.projectId)throw new Error('sin sesión');const tok=await u.getIdToken();
@@ -1885,7 +1916,7 @@ onAuthStateChanged(auth,async u=>{if(SIGNING)return;unsubs.forEach(f=>f());unsub
   subM(collection(fs,'extras'),s=>{srv('extras',s);pubSync();EXTRAS=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.date||'').localeCompare(a.date||''));rr()});
   subM(collection(fs,'config'),s=>{srv('config',s);const d=s.docs.find(x=>x.id==='negocio');NEG=d?d.data():{};const lt=s.docs.find(x=>x.id==='lotes');LOTES=lt?((lt.data()||{}).hechos||{}):{};
     const ct=s.docs.find(x=>x.id==='catalogo');if(!(s.metadata&&s.metadata.fromCache)){BORR=ct?((ct.data()||{}).borrados||{}):{};try{localStorage.setItem('borr',JSON.stringify(BORR))}catch(e){}}pubSync()});
-  unsubs.push(onSnapshot(doc(fs,'publico','inventario'),{includeMetadataChanges:true},d=>{srv('publico',d);if(d.exists()){const o=Object.assign({},d.data());delete o.t;PUBLAST=JSON.stringify(o)}pubSync()},e=>{LOADED.add('publico');console.warn(e)}));
+  unsubs.push(onSnapshot(doc(fs,'publico','inventario'),{includeMetadataChanges:true},d=>{srv('publico',d);if(d.exists())PUBLAST=pubTxt(d.data());pubSync()},e=>{LOADED.add('publico');console.warn(e)}));
   if(!OWN){CLIENTES=[];if(CLIID&&!String(CLIID).startsWith('F:'))getDoc(doc(fs,'clientes',CLIID)).then(d=>{if(d.exists())CLIENTES=[Object.assign({id:CLIID},d.data())];rr()}).catch(()=>{})}
   if(OWN)sub(collection(fs,'fichas'),s=>{FICHAS=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!sheet.hidden&&SHEET==='clientes')pintaCl();else if(st.tab==='carrito'&&sheet.hidden&&!document.activeElement?.id?.startsWith('cli'))rr()});
   if(OWN)sub(collection(fs,'clientes'),s=>{CLIENTES=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.created||'').localeCompare(a.created||''));if(st.tab==='carrito'&&sheet.hidden&&!document.activeElement?.id?.startsWith('cli'))rr()});

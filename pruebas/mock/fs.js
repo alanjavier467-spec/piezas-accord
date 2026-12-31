@@ -13,8 +13,10 @@ export const where=(f,o,v)=>({w:[f,v,o]});const pasa=(d,w)=>(OPS[w[2]]||OPS['=='
 export const query=(c,...cs)=>({kind:'col',path:c.path,cs});
 // metadata: window.__fromCache=true simula datos viejos de la caché del teléfono
 const meta=()=>({fromCache:!!window.__fromCache,hasPendingWrites:false});
-export const onSnapshot=(q,f,g)=>{if(f&&typeof f==='object')f=g;if(q.kind==='doc'){const run=()=>f({exists:()=>!!S[q.path],data:()=>S[q.path],id:q.id,metadata:meta()});subs.push(run);setTimeout(run,10);return ()=>{}}const run=()=>{let docs=Object.entries(S).filter(([k])=>k.startsWith(q.path+'/')&&k.split('/').length===2).map(([k,v])=>({id:k.split('/')[1],data:()=>v}));(q.cs||[]).forEach(c=>{if(c.w)docs=docs.filter(d=>pasa(d.data(),c.w))});f({docs,metadata:meta()})};subs.push(run);setTimeout(run,10);return ()=>{}};
-export const setDoc=async(r,d,o)=>{S[r.path]=o&&o.merge?deepMerge(JSON.parse(JSON.stringify(S[r.path]||{})),JSON.parse(JSON.stringify(d))):JSON.parse(JSON.stringify(d));notify()};
+export const onSnapshot=(q,f,g)=>{if(f&&typeof f==='object')f=g;if(q.kind==='doc'){const ord=v=>Array.isArray(v)?v.map(ord):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,ord(v[k])])):v;const run=()=>f({exists:()=>!!S[q.path],data:()=>ord(S[q.path]),id:q.id,metadata:meta()});subs.push(run);setTimeout(run,10);return ()=>{}}const run=()=>{let docs=Object.entries(S).filter(([k])=>k.startsWith(q.path+'/')&&k.split('/').length===2).map(([k,v])=>({id:k.split('/')[1],data:()=>v}));(q.cs||[]).forEach(c=>{if(c.w)docs=docs.filter(d=>pasa(d.data(),c.w))});f({docs,metadata:meta()})};subs.push(run);setTimeout(run,10);return ()=>{}};
+// window.__rota=true imita la base local dañada: setDoc truena de inmediato, sin regresar promesa. window.__puestas cuenta lo que se guarda.
+export const setDoc=(r,d,o)=>{if(window.__rota)throw new Error('FIRESTORE (10.12.2) INTERNAL ASSERTION FAILED: Unexpected state');(window.__puestas=window.__puestas||[]).push(r.path);return setDoc0(r,d,o)};
+const setDoc0=async(r,d,o)=>{S[r.path]=o&&o.merge?deepMerge(JSON.parse(JSON.stringify(S[r.path]||{})),JSON.parse(JSON.stringify(d))):JSON.parse(JSON.stringify(d));notify()};
 export const addDoc=async(c,d)=>{const r=doc(c);await setDoc(r,d);return r};
 export const deleteDoc=async r=>{delete S[r.path];notify()};
 export const getDoc=async r=>{cnt(r.path);return {exists:()=>!!S[r.path],data:()=>S[r.path],id:r.id}};

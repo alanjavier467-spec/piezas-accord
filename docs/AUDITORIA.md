@@ -97,3 +97,12 @@ Pruebas (14): `prueba`, `auditoria`, `lote`, `esperas`, `quejas`, `fotos-lista`,
 | D25-5 | RECOMENDACIÓN | En computadora la ficha deja la foto muy grande y el texto abajo; convendría foto a la izquierda y datos a la derecha | Pendiente |
 | D25-6 | RECOMENDACIÓN | `logo-trio.png`, `logo-trio-sm.png` ya no se usan | Pendiente (borrar) |
 | A30-6, A30-7, A30-9, Cat-1, Cat-2, N2–N4 | — | Sin cambio | Siguen pendientes |
+
+## 2026-12-31 — La tienda no quedaba conectada con las ventas (rama `tienda-conectada`)
+| ID | Estado | Qué pasaba | Arreglo |
+|---|---|---|---|
+| D31-1 | CONFIRMADO en vivo | Con la app abierta, `publico/inventario` se publicaba completa cada ~5 s sin cambios (Firestore regresa los campos en otro orden y la comparación nunca salía igual); gasta la cuota diaria | `pubTxt()` compara con los campos ordenados |
+| D31-2 | CONFIRMADO en vivo | Con la base local del navegador dañada (`INTERNAL ASSERTION FAILED`), `setDoc` truena sin regresar promesa: no corría el plan B y la app no podía guardar nada | Plan B también en ese caso; `fsRota()`/`fsLimpia()` borran la copia dañada (solo si no hay cambios sin subir) y recargan una vez |
+| D31-3 | CONFIRMADO en prueba | Si se guardaba el teléfono antes de 4 s de vender, la tienda no se publicaba | Se publica al ocultar la app y se revisa al volver |
+
+Prueba nueva: `pruebas/tienda-conectada.js`. Las 15 pruebas: todo OK.

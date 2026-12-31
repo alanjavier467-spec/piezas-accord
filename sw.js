@@ -1,4 +1,4 @@
-const V='20261229-1123';
+const V='20261231-0031';
 const SHELL='piezas-shell-'+V;
 const DATA='piezas-data-v1';
 const FB=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'];

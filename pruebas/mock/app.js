@@ -1,1 +1,1 @@
-export const initializeApp=()=>({});
+export const initializeApp=o=>({options:o||{}});
